@@ -1,0 +1,632 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="description" content="Praktikum 12 STA2581 Sains Data: embedded methods, LASSO, Random Forest variable importance, evaluasi, data leakage, dan stability selection.">
+  <title>Praktikum 12 — Embedded Methods dan Evaluasi Seleksi Peubah</title>
+  <style>
+    :root{
+      --ink:#15251f;--muted:#5e6e67;--paper:#fbfcf8;--card:#fff;
+      --green:#0c6248;--green-2:#168362;--mint:#dff3e9;--mint-2:#eff9f4;
+      --orange:#df7138;--orange-soft:#fff1e7;--red:#b94242;--red-soft:#fff0ef;
+      --blue:#3266b2;--blue-soft:#eef5ff;--line:#dce6df;--code:#10251e;
+      --shadow:0 16px 45px rgba(24,57,45,.09);--radius:22px;
+    }
+    *{box-sizing:border-box}
+    html{scroll-behavior:smooth;scroll-padding-top:24px}
+    body{margin:0;background:linear-gradient(180deg,#edf6f0 0,#f9fbf8 580px,var(--paper) 1000px);color:var(--ink);font:16px/1.72 Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+    a{color:inherit}.shell{width:min(1220px,calc(100% - 34px));margin:auto}
+    .hero{position:relative;overflow:hidden;padding:58px 0 44px}
+    .hero:before,.hero:after{content:"";position:absolute;border-radius:999px;filter:blur(2px);pointer-events:none}
+    .hero:before{width:390px;height:390px;right:-120px;top:-190px;background:rgba(223,113,56,.15)}
+    .hero:after{width:280px;height:280px;left:-110px;bottom:-190px;background:rgba(22,131,98,.16)}
+    .eyebrow{display:inline-flex;align-items:center;gap:9px;padding:7px 12px;border:1px solid rgba(12,98,72,.18);border-radius:999px;background:rgba(255,255,255,.72);color:var(--green);font-size:.78rem;font-weight:800;letter-spacing:.1em;text-transform:uppercase}
+    .eyebrow:before{content:"";width:8px;height:8px;border-radius:50%;background:var(--orange)}
+    h1{max-width:820px;margin:19px 0 13px;font:800 clamp(2.45rem,6vw,5rem)/1.02 Georgia,"Times New Roman",serif;letter-spacing:-.045em}
+    .hero p{max-width:760px;margin:0;color:#40534a;font-size:clamp(1rem,2vw,1.22rem)}
+    .hero-meta{display:flex;flex-wrap:wrap;gap:10px;margin-top:25px}.pill{padding:8px 12px;border-radius:999px;background:#fff;border:1px solid var(--line);font-size:.86rem;font-weight:750;box-shadow:0 5px 18px rgba(24,57,45,.05)}
+    .layout{display:grid;grid-template-columns:250px minmax(0,1fr);gap:28px;align-items:start;padding-bottom:90px}
+    aside{position:sticky;top:18px;padding:16px;background:rgba(255,255,255,.86);border:1px solid var(--line);border-radius:20px;box-shadow:var(--shadow);backdrop-filter:blur(12px)}
+    aside strong{display:block;padding:3px 9px 10px;color:var(--green);font-size:.77rem;text-transform:uppercase;letter-spacing:.1em}
+    nav a{display:flex;gap:10px;align-items:flex-start;padding:8px 9px;border-radius:10px;text-decoration:none;color:#526259;font-size:.83rem;line-height:1.38;transition:.18s}
+    nav a span{flex:0 0 20px;color:#90a199;font-variant-numeric:tabular-nums}nav a:hover,nav a.active{background:var(--mint);color:var(--green);font-weight:760}
+    main{min-width:0}.section{margin:0 0 24px;padding:clamp(22px,4vw,38px);background:var(--card);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow)}
+    .kicker{margin:0 0 7px;color:var(--orange);font-size:.76rem;font-weight:850;text-transform:uppercase;letter-spacing:.12em}.section h2{margin:0 0 13px;font:800 clamp(1.55rem,3vw,2.3rem)/1.18 Georgia,"Times New Roman",serif;letter-spacing:-.02em}.section h3{margin:28px 0 8px;font-size:1.14rem;line-height:1.35}.lead{color:#42564c;font-size:1.05rem}.muted{color:var(--muted)}
+    .grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:15px}.grid.three{grid-template-columns:repeat(3,minmax(0,1fr))}.mini{padding:18px;border:1px solid var(--line);border-radius:17px;background:#fcfdfb}.mini h3{margin:0 0 7px;font-size:1rem}.mini p{margin:0;color:var(--muted);font-size:.92rem}.num{display:grid;place-items:center;width:35px;height:35px;margin-bottom:12px;border-radius:12px;background:var(--mint);color:var(--green);font-weight:900}
+    .callout{margin:18px 0;padding:17px 18px;border-left:5px solid var(--green);border-radius:4px 15px 15px 4px;background:var(--mint-2)}.callout.warning{border-color:var(--orange);background:var(--orange-soft)}.callout.danger{border-color:var(--red);background:var(--red-soft)}.callout strong{display:block;margin-bottom:3px}.callout p{margin:0}
+    .flow{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin:20px 0}.flow div{position:relative;padding:14px 12px;border-radius:14px;background:var(--mint-2);border:1px solid #cfe7da;text-align:center;font-size:.88rem;font-weight:800}.flow div:not(:last-child):after{content:"→";position:absolute;right:-18px;top:50%;transform:translateY(-50%);z-index:2;color:var(--orange);font-size:1.25rem}
+    .table-wrap{overflow-x:auto;margin:17px 0;border:1px solid var(--line);border-radius:15px}table{width:100%;border-collapse:collapse;min-width:600px}th,td{padding:12px 14px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}th{background:#eef7f2;color:var(--green);font-size:.78rem;text-transform:uppercase;letter-spacing:.06em}tr:last-child td{border-bottom:0}td{font-size:.91rem}
+    .code{position:relative;margin:16px 0;border:1px solid #23443a;border-radius:16px;overflow:hidden;background:var(--code);box-shadow:0 12px 28px rgba(10,35,27,.16)}.code-head{display:flex;align-items:center;justify-content:space-between;padding:9px 12px;background:#18372d;border-bottom:1px solid rgba(255,255,255,.09);color:#bdd8cd;font-size:.75rem;font-weight:800;letter-spacing:.08em;text-transform:uppercase}.copy{border:1px solid rgba(255,255,255,.18);border-radius:9px;background:rgba(255,255,255,.06);color:#eef8f3;padding:6px 9px;cursor:pointer;font:700 .74rem inherit}.copy:hover{background:rgba(255,255,255,.13)}pre{margin:0;padding:18px;overflow:auto;color:#e5f3ec;font:13.2px/1.58 "SFMono-Regular",Consolas,"Liberation Mono",monospace;tab-size:2}pre .com{color:#8db3a3}pre .fn{color:#ffc28e}pre .str{color:#a8d9ff}pre .kw{color:#f4a6c4}
+    .output{margin:14px 0;padding:15px 17px;border:1px dashed #aec5ba;border-radius:14px;background:#f7faf8;color:#30443b;font:13px/1.55 "SFMono-Regular",Consolas,monospace;white-space:pre-wrap}.output:before{content:"CONTOH HASIL";display:block;margin-bottom:8px;color:#71867c;font:800 .7rem/1.2 Inter,system-ui,sans-serif;letter-spacing:.1em}
+    .question{margin:18px 0;padding:18px;border:1px solid #f0cdb8;border-radius:17px;background:#fff9f4}.question h3{margin:0 0 8px;color:#9a4d25;font-size:1rem}.question ol,.question ul{margin:7px 0 0;padding-left:22px}.question li+li{margin-top:5px}.note-area{width:100%;min-height:78px;margin-top:12px;padding:12px;border:1px solid #e8c9b7;border-radius:12px;background:#fff;resize:vertical;font:inherit;color:inherit}
+    .viz{margin:20px 0;border:1px solid var(--line);border-radius:18px;background:#fbfdfb;overflow:hidden}.viz-head{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 16px;border-bottom:1px solid var(--line);background:#f2f8f4}.viz-title{font-weight:850}.controls{display:flex;flex-wrap:wrap;gap:7px}button.toggle,select{border:1px solid #bfd5c9;border-radius:10px;background:#fff;color:var(--green);padding:7px 10px;font:750 .82rem inherit;cursor:pointer}button.toggle.active{background:var(--green);border-color:var(--green);color:#fff}.chart{padding:14px;min-height:300px}.chart svg{display:block;width:100%;height:auto}.caption{padding:0 16px 15px;color:var(--muted);font-size:.83rem}.legend{display:flex;gap:15px;flex-wrap:wrap;font-size:.8rem;color:var(--muted)}.dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:5px}.dot.train{background:var(--green-2)}.dot.test{background:var(--orange)}
+    .bars{padding:17px}.bar-row{display:grid;grid-template-columns:58px 1fr 64px;gap:10px;align-items:center;margin:8px 0}.bar-name{font:750 .82rem monospace}.bar-track{height:20px;border-radius:7px;background:#e9f0ec;overflow:hidden}.bar-fill{height:100%;border-radius:7px;background:var(--green-2);transition:width .35s}.bar-fill.neg{background:#d45a50}.bar-value{text-align:right;color:var(--muted);font:750 .78rem monospace}
+    .metric-card{padding:18px;border:1px solid var(--line);border-radius:17px;background:#fcfdfc}.metric-card small{display:block;color:var(--muted);font-weight:750}.metric-card strong{display:block;margin:5px 0;color:var(--green);font:800 1.75rem Georgia,serif}.metric-card p{margin:0;color:var(--muted);font-size:.86rem}.formula{margin:15px 0;padding:15px 17px;text-align:center;background:var(--blue-soft);border:1px solid #cfddf3;border-radius:14px;color:#244c86;font:italic 1.05rem Georgia,serif}
+    details{margin:12px 0;border:1px solid var(--line);border-radius:14px;background:#fbfdfb}summary{padding:13px 15px;cursor:pointer;color:var(--green);font-weight:850}details>div{padding:0 15px 15px}.checklist{list-style:none;padding:0;margin:13px 0}.checklist li{position:relative;padding:8px 0 8px 34px;border-bottom:1px solid #edf1ee}.checklist li:before{content:"✓";position:absolute;left:0;top:8px;display:grid;place-items:center;width:22px;height:22px;border-radius:7px;background:var(--mint);color:var(--green);font-weight:900}
+    .footer{padding:26px;text-align:center;color:#718078;font-size:.84rem}.backtop{position:fixed;right:20px;bottom:20px;width:43px;height:43px;border:0;border-radius:14px;background:var(--green);color:#fff;box-shadow:0 10px 25px rgba(12,98,72,.28);cursor:pointer;opacity:0;pointer-events:none;transition:.2s}.backtop.show{opacity:1;pointer-events:auto}
+    @media(max-width:940px){.layout{grid-template-columns:1fr}aside{position:relative;top:0}aside nav{display:grid;grid-template-columns:repeat(2,1fr)}.grid.three{grid-template-columns:1fr 1fr}}
+    @media(max-width:650px){.shell{width:min(100% - 20px,1220px)}.hero{padding-top:36px}.section{padding:21px 17px}.grid,.grid.three{grid-template-columns:1fr}.flow{grid-template-columns:1fr}.flow div:not(:last-child):after{content:"↓";right:auto;left:50%;top:auto;bottom:-23px}.viz-head{align-items:flex-start;flex-direction:column}aside nav{grid-template-columns:1fr}.bar-row{grid-template-columns:54px 1fr 54px}pre{font-size:12px}}
+    @media print{body{background:#fff}.hero{padding:20px 0}.layout{display:block}aside,.backtop,.copy,.controls,.note-area{display:none!important}.section{box-shadow:none;break-inside:avoid}.code{box-shadow:none}.viz{break-inside:avoid}}
+  
+    .hero h1{max-width:930px}
+    .section-tag{display:inline-flex;align-items:center;gap:7px;margin:5px 0 18px;padding:6px 10px;border-radius:999px;background:var(--mint);color:var(--green);font-size:.78rem;font-weight:800}
+    .compare-strip{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:18px 0}
+    .method-card{padding:16px;border-radius:16px;border:1px solid var(--line);background:#fbfdfb}.method-card strong{display:block;color:var(--green);font-size:1.05rem}.method-card span{display:block;margin-top:5px;color:var(--muted);font-size:.87rem}
+    .pipeline{display:grid;grid-template-columns:repeat(5,1fr);gap:11px;margin:20px 0}.pipeline div{position:relative;padding:14px 10px;border:1px solid #cfe7da;border-radius:14px;background:var(--mint-2);text-align:center;font-size:.84rem;font-weight:800}.pipeline div:not(:last-child):after{content:"→";position:absolute;right:-17px;top:50%;transform:translateY(-50%);z-index:2;color:var(--orange);font-size:1.2rem}
+    .formula.compact{font-size:.96rem}.term{display:inline-block;padding:5px 9px;margin:3px;border-radius:9px;background:#fff;border:1px solid #cfddf3;font-style:normal}
+    .status-line{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:13px 16px;border-top:1px solid var(--line);background:#f6faf7;font-size:.86rem}.status-line strong{color:var(--green)}
+    .slider-wrap{display:grid;grid-template-columns:130px minmax(180px,1fr) 92px;gap:12px;align-items:center}.slider-wrap input[type=range]{width:100%;accent-color:var(--green)}
+    .coef-grid{padding:17px}.coef-row{display:grid;grid-template-columns:50px 1fr 70px;gap:10px;align-items:center;margin:8px 0}.coef-track{position:relative;height:22px;border-radius:7px;background:linear-gradient(90deg,#f5d8d4 0 49.5%,#d8ece3 50.5% 100%);overflow:hidden}.coef-zero{position:absolute;left:50%;top:0;bottom:0;width:1px;background:#74837c}.coef-fill{position:absolute;top:4px;height:14px;border-radius:6px;transition:all .25s}.coef-fill.pos{left:50%;background:var(--green-2)}.coef-fill.neg{right:50%;background:#d45a50}.coef-value{text-align:right;font:750 .78rem monospace}
+    .metric-controls{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;padding:16px}.metric-control{padding:12px;border:1px solid var(--line);border-radius:13px;background:#fff}.metric-control label{display:block;color:var(--muted);font-size:.76rem;font-weight:800}.metric-control input{width:100%;margin-top:6px;border:0;border-bottom:2px solid #c9dbd1;padding:5px;font:800 1rem monospace;color:var(--green);outline:0}
+    .metric-output{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;padding:0 16px 16px}.metric-box{padding:13px;border-radius:13px;background:var(--mint-2);text-align:center}.metric-box small{display:block;color:var(--muted);font-weight:800}.metric-box strong{font:800 1.45rem Georgia,serif;color:var(--green)}
+    .confusion{display:grid;grid-template-columns:80px repeat(2,1fr);gap:6px;padding:0 16px 16px}.confusion div{padding:10px;border-radius:9px;text-align:center;background:#f1f5f2;font-size:.82rem}.confusion .head{background:#e1eee7;font-weight:800;color:var(--green)}.confusion .good{background:#e6f6ed;color:#0c6248;font-weight:850}.confusion .bad{background:#fff0ef;color:#a33f3f;font-weight:850}
+    .threshold-line{height:2px;background:var(--orange);margin-top:9px}.stability-label{display:flex;justify-content:space-between;align-items:center;margin-top:9px;font-size:.8rem;color:var(--muted)}
+    .case-viz .bar-fill{background:var(--blue)}.case-viz .bar-fill.time{background:var(--orange)}
+    .inline-code{font:700 .88em "SFMono-Regular",Consolas,monospace;background:#edf4f0;padding:2px 6px;border-radius:6px;color:var(--green)}
+    .blank-table td:not(:first-child){height:45px;background:#fff}
+    .important-fix{position:relative;margin:18px 0;padding:18px 18px 18px 58px;border:1px solid #c9dcec;border-radius:16px;background:#f4f9ff}.important-fix:before{content:"✓";position:absolute;left:18px;top:18px;display:grid;place-items:center;width:28px;height:28px;border-radius:9px;background:#d9ecff;color:#24588f;font-weight:900}.important-fix strong{display:block;color:#24588f}.important-fix p{margin:4px 0 0}
+    @media(max-width:760px){.compare-strip,.metric-controls,.metric-output{grid-template-columns:1fr 1fr}.pipeline{grid-template-columns:1fr}.pipeline div:not(:last-child):after{content:"↓";right:auto;left:50%;top:auto;bottom:-22px}.slider-wrap{grid-template-columns:1fr}.confusion{grid-template-columns:64px repeat(2,1fr)}}
+</style>
+</head>
+<body>
+
+<header class="hero" id="top">
+  <div class="shell">
+    <span class="eyebrow">STA2581 Sains Data · Pertemuan 12</span>
+    <h1>Embedded Methods &amp; Evaluasi Seleksi Peubah</h1>
+    <p>Melanjutkan seleksi peubah dengan LASSO dan Random Forest, lalu memeriksa performa, data leakage, serta kestabilan peubah yang terpilih.</p>
+    <div class="hero-meta"><span class="pill">Kasus: risiko gagal bayar</span><span class="pill">Data simulasi: 1.000 nasabah</span><span class="pill">Durasi: ±120 menit</span><span class="pill">Fokus: LASSO · RF · CV · stabilitas</span></div>
+  </div>
+</header>
+<div class="shell layout">
+  <aside aria-label="Daftar isi">
+    <strong>Daftar isi</strong>
+    <nav id="toc">
+      <a href="#s1"><span>01</span>Dari seleksi ke evaluasi</a>
+      <a href="#s2"><span>02</span>Data &amp; split</a>
+      <a href="#s3"><span>03</span>LASSO</a>
+      <a href="#s4"><span>04</span>Random Forest</a>
+      <a href="#s5"><span>05</span>Evaluasi test</a>
+      <a href="#s6"><span>06</span>CV &amp; leakage</a>
+      <a href="#s7"><span>07</span>Stability selection</a>
+      <a href="#s8"><span>08</span>Bandingkan metode</a>
+      <a href="#s9"><span>09</span>Luaran</a>
+      <a href="#s10"><span>10</span>Ringkasan</a>
+    </nav>
+  </aside>
+  <main>
+    <section class="section" id="s1">
+      <p class="kicker">Bagian 1 · Orientasi</p><h2>Dari memilih peubah menuju keputusan yang dapat dipercaya</h2>
+      <p class="lead">Pada pertemuan 11, kita memakai filter dan wrapper. Sekarang seleksi dilakukan sebagai bagian dari pembentukan model, lalu hasilnya diuji: apakah performanya baik, apakah prosedurnya bebas kebocoran, dan apakah peubah yang dipilih cukup stabil?</p>
+      <div class="compare-strip">
+        <div class="method-card"><strong>Filter</strong><span>Menilai karakteristik data sebelum model, misalnya korelasi.</span></div>
+        <div class="method-card"><strong>Wrapper</strong><span>Mencari subset melalui evaluasi model berulang.</span></div>
+        <div class="method-card"><strong>Embedded</strong><span>Seleksi berlangsung saat model diestimasi.</span></div>
+      </div>
+      <div class="callout"><strong>Pertanyaan pertemuan ini bukan hanya “peubah mana yang terpilih?”</strong><p>Kita juga perlu menjawab: seberapa baik model bekerja pada data baru, seberapa ringkas modelnya, dan apakah hasil seleksi berubah ketika data training sedikit berubah.</p></div>
+      <h3>Target pembelajaran</h3>
+      <div class="grid three">
+        <div class="mini"><div class="num">L1</div><h3>LASSO</h3><p>Memilih λ dengan cross-validation dan membaca koefisien nol.</p></div>
+        <div class="mini"><div class="num">RF</div><h3>Importance</h3><p>Membandingkan Mean Decrease Accuracy dan Mean Decrease Gini.</p></div>
+        <div class="mini"><div class="num">π</div><h3>Stabilitas</h3><p>Mengukur seberapa sering peubah terpilih pada subsampel.</p></div>
+      </div>
+
+<div class="question"><h3>Pertanyaan awal</h3><ol><li>Apa yang membedakan embedded method dari filter dan wrapper?</li><li>Jika suatu peubah terpilih oleh model, apakah otomatis peubah itu penting secara kausal?</li><li>Mengapa model dengan peubah lebih sedikit belum tentu memiliki prediksi lebih baik?</li></ol></div>
+</section>
+
+    <section class="section" id="s2">
+      <p class="kicker">Bagian 2 · Persiapan</p><h2>Bangkitkan data, kenali mekanismenya, lalu simpan test</h2>
+      <p>Kasusnya adalah klasifikasi risiko gagal bayar. Respons <code>Y = 1</code> berarti gagal bayar dan <code>Y = 0</code> berarti tidak. Dari sepuluh prediktor, mekanisme pembentukan respons menggunakan <code>X2</code>, <code>X4</code>, <code>X5</code>, dan <code>X7</code>. <code>X1</code> dibuat berkorelasi dengan <code>X2</code>, sedangkan <code>X9</code> dan <code>X10</code> merupakan noise.</p>
+      <div class="table-wrap"><table><thead><tr><th>Prediktor</th><th>Makna</th><th>Peran dalam simulasi</th></tr></thead><tbody>
+        <tr><td>X1</td><td>Pendapatan</td><td>Berkorelasi dengan X2</td></tr><tr><td>X2</td><td>Jumlah pinjaman</td><td>Membentuk peluang default</td></tr>
+        <tr><td>X3</td><td>Usia</td><td>Prediktor tambahan</td></tr><tr><td>X4</td><td>Lama bekerja</td><td>Membentuk peluang default</td></tr>
+        <tr><td>X5</td><td>Rasio utang terhadap pendapatan</td><td>Membentuk peluang default</td></tr><tr><td>X6</td><td>Jumlah tanggungan</td><td>Prediktor tambahan</td></tr>
+        <tr><td>X7</td><td>Riwayat keterlambatan</td><td>Membentuk peluang default</td></tr><tr><td>X8</td><td>Jumlah rekening aktif</td><td>Prediktor tambahan</td></tr>
+        <tr><td>X9, X10</td><td>Variabel acak</td><td>Noise</td></tr>
+      </tbody></table></div>
+
+<div class="code"><div class="code-head"><span>R · Paket yang digunakan</span><button class="copy" type="button">Salin</button></div><pre><code># Instalasi cukup dilakukan satu kali
+install.packages(c(&quot;glmnet&quot;, &quot;randomForest&quot;))
+
+library(glmnet)
+library(randomForest)</code></pre></div>
+<div class="code"><div class="code-head"><span>R · Membangkitkan data simulasi</span><button class="copy" type="button">Salin</button></div><pre><code>set.seed(123)
+n &lt;- 1000
+
+X1  &lt;- rnorm(n, 50, 15)
+X2  &lt;- 0.65 * X1 + rnorm(n, 0, 10)
+X3  &lt;- rnorm(n, 35, 10)
+X4  &lt;- rnorm(n, 8, 4)
+X5  &lt;- rnorm(n, 0.4, 0.15)
+X6  &lt;- rpois(n, 2)
+X7  &lt;- rbinom(n, 1, 0.25)
+X8  &lt;- rpois(n, 3)
+X9  &lt;- rnorm(n)
+X10 &lt;- rnorm(n)
+
+eta &lt;- -3 +
+  0.025 * X2 -
+  0.035 * X4 +
+  2.5 * X5 +
+  0.9 * X7
+
+prob &lt;- 1 / (1 + exp(-eta))
+Y &lt;- rbinom(n, 1, prob)
+
+data &lt;- data.frame(
+  Y = factor(Y, levels = c(0, 1)),
+  X1, X2, X3, X4, X5,
+  X6, X7, X8, X9, X10
+)
+
+str(data)
+summary(data)
+table(data$Y)
+prop.table(table(data$Y))
+cor(data[, -1])</code></pre></div>
+
+      <div class="viz">
+        <div class="viz-head"><div><div class="viz-title">Pola simulasi: X1 dan X2 saling berkorelasi</div><div class="legend"><span><i class="dot train"></i>Y = 0</span><span><i class="dot test"></i>Y = 1</span></div></div><div class="controls"><button class="toggle active data-view" data-view="scatter">Scatterplot</button><button class="toggle data-view" data-view="class">Distribusi kelas</button></div></div>
+        <div class="chart" id="dataChart"></div>
+        <div class="caption">Visual ini memakai simulasi JavaScript dengan mekanisme yang setara untuk membantu membaca pola. Hasil numerik praktikum tetap mengikuti kode R.</div>
+      </div>
+      <h3>Split terstratifikasi 80:20</h3>
+      <p>Pembagian terstratifikasi menjaga proporsi kelas pada training dan testing tetap serupa. Setelah split, data testing disimpan untuk evaluasi akhir.</p>
+
+<div class="code"><div class="code-head"><span>R · Membagi training dan testing</span><button class="copy" type="button">Salin</button></div><pre><code>set.seed(123)
+
+idx &lt;- unlist(
+  lapply(
+    split(seq_len(nrow(data)), data$Y),
+    function(i) sample(i, floor(0.8 * length(i)))
+  )
+)
+
+train_data &lt;- data[idx, ]
+test_data  &lt;- data[-idx, ]
+
+dim(train_data)
+dim(test_data)
+prop.table(table(train_data$Y))
+prop.table(table(test_data$Y))</code></pre></div>
+
+      <div class="pipeline"><div>Seluruh data</div><div>Split terstratifikasi</div><div>Seleksi pada train</div><div>Latih model</div><div>Evaluasi test</div></div>
+      <div class="callout warning"><strong>Test belum boleh disentuh.</strong><p>Jangan menggunakan test untuk standardisasi, pemilihan λ, ranking importance, penentuan top-5, atau keputusan model lainnya.</p></div>
+
+<div class="question"><h3>Cek pemahaman data</h3><ol><li>Mengapa X1 dapat tampak penting walaupun tidak masuk langsung ke persamaan pembentuk peluang default?</li><li>Apa kegunaan X9 dan X10 dalam latihan ini?</li><li>Mengapa split dilakukan sebelum seleksi peubah?</li></ol></div>
+</section>
+
+    <section class="section" id="s3">
+      <p class="kicker">Bagian 3 · Regularization-based selection</p><h2>LASSO: seleksi dan estimasi berlangsung bersama</h2>
+      <p class="lead">LASSO menambahkan penalti L1 pada fungsi kerugian. Ketika λ membesar, koefisien semakin disusutkan dan sebagian dapat menjadi tepat nol. Koefisien nol inilah yang membuat LASSO berfungsi sebagai metode seleksi.</p>
+      <div class="formula compact"><span class="term">Loss logistik</span> + <span class="term">λ × Σ |β<sub>j</sub>|</span> → minimum</div>
+      <div class="grid three">
+        <div class="mini"><h3>Ridge · L2</h3><p>Menyusutkan koefisien, tetapi umumnya tidak membuatnya tepat nol.</p></div>
+        <div class="mini"><h3>LASSO · L1</h3><p>Menghasilkan model sparse karena koefisien dapat tepat nol.</p></div>
+        <div class="mini"><h3>Elastic Net · L1 + L2</h3><p>Menggabungkan sparsity dan stabilitas untuk prediktor berkorelasi.</p></div>
+      </div>
+      <div class="callout"><strong>Standardisasi penting.</strong><p>Penalti bekerja pada besar koefisien. Jika skala prediktor berbeda jauh, penalti tidak lagi sebanding. <code>glmnet</code> menstandardisasi prediktor secara default.</p></div>
+
+<div class="code"><div class="code-head"><span>R · Menyiapkan matriks dan memilih lambda</span><button class="copy" type="button">Salin</button></div><pre><code>X_train &lt;- model.matrix(Y ~ ., data = train_data)[, -1]
+X_test  &lt;- model.matrix(Y ~ ., data = test_data)[, -1]
+
+y_train &lt;- as.integer(as.character(train_data$Y))
+y_test  &lt;- as.integer(as.character(test_data$Y))
+
+set.seed(123)
+fit_lasso &lt;- cv.glmnet(
+  x = X_train,
+  y = y_train,
+  family = &quot;binomial&quot;,
+  alpha = 1,
+  nfolds = 10,
+  standardize = TRUE
+)
+
+fit_lasso$lambda.min
+fit_lasso$lambda.1se
+plot(fit_lasso)</code></pre></div>
+
+      <div class="grid">
+        <div class="mini"><h3>lambda.min</h3><p>Nilai λ dengan rata-rata error validasi minimum. Biasanya mempertahankan lebih banyak peubah.</p></div>
+        <div class="mini"><h3>lambda.1se</h3><p>Model paling sederhana yang error-nya masih berada dalam satu standard error dari minimum.</p></div>
+      </div>
+
+<div class="code"><div class="code-head"><span>R · Peubah terpilih pada dua lambda</span><button class="copy" type="button">Salin</button></div><pre><code>ambil_peubah &lt;- function(fit, s) {
+  b &lt;- as.matrix(coef(fit, s = s))
+  setdiff(rownames(b)[b[, 1] != 0], &quot;(Intercept)&quot;)
+}
+
+selected_min &lt;- ambil_peubah(fit_lasso, &quot;lambda.min&quot;)
+selected_1se &lt;- ambil_peubah(fit_lasso, &quot;lambda.1se&quot;)
+
+selected_min
+selected_1se
+length(selected_min)
+length(selected_1se)</code></pre></div>
+<div class="code"><div class="code-head"><span>R · Regularization path</span><button class="copy" type="button">Salin</button></div><pre><code>fit_path &lt;- glmnet(
+  X_train, y_train,
+  family = &quot;binomial&quot;,
+  alpha = 1
+)
+
+plot(
+  fit_path,
+  xvar = &quot;lambda&quot;,
+  label = TRUE,
+  main = &quot;LASSO Regularization Path&quot;
+)</code></pre></div>
+
+      <div class="viz">
+        <div class="viz-head"><div><div class="viz-title">Eksplorasi konseptual pengaruh λ</div><div class="muted">Geser λ dan amati koefisien yang bertahan.</div></div><div class="slider-wrap"><label for="lambdaSlider"><strong>Kekuatan λ</strong></label><input id="lambdaSlider" type="range" min="0" max="100" value="34"><output id="lambdaValue">0.36</output></div></div>
+        <div class="coef-grid" id="coefBars"></div>
+        <div class="status-line"><span>Jumlah koefisien nonnol</span><strong id="selectedCount">–</strong></div>
+        <div class="caption">Ilustrasi ini menjelaskan arah perubahan koefisien, bukan menggantikan grafik <code>glmnet</code> dari data latihan.</div>
+      </div>
+      <div class="callout warning"><strong>Koefisien nol bukan bukti “tidak ada hubungan”.</strong><p>Pada prediktor berkorelasi, LASSO dapat mempertahankan satu peubah dan menekan peubah lain karena informasinya saling tumpang tindih.</p></div>
+
+<div class="question"><h3>Tugas LASSO</h3><ol><li>Berapa jumlah prediktor yang terpilih pada <code>lambda.min</code> dan <code>lambda.1se</code>?</li><li>Prediktor mana yang menjadi nol pada masing-masing λ?</li><li>Mengapa <code>lambda.1se</code> biasanya menghasilkan model lebih sederhana?</li><li>Bagaimana peningkatan λ memengaruhi jumlah peubah yang dipertahankan?</li><li>Apakah X1 dan X2 sama-sama terpilih? Hubungkan jawaban dengan korelasi keduanya.</li></ol><textarea class="note-area" placeholder="Catatan diskusi…"></textarea></div>
+</section>
+
+    <section class="section" id="s4">
+      <p class="kicker">Bagian 4 · Tree-based selection</p><h2>Random Forest dan dua cara membaca importance</h2>
+      <p>Random Forest membangun banyak pohon dari bootstrap sample dan kandidat peubah acak pada setiap split. Setelah model terbentuk, kontribusi prediktor dapat diringkas melalui variable importance.</p>
+      <div class="grid">
+        <div class="mini"><h3>Mean Decrease Gini · MDG</h3><p>Mengakumulasi penurunan impurity saat peubah digunakan untuk split. Cepat, tetapi dapat bias terhadap peubah dengan lebih banyak peluang split.</p></div>
+        <div class="mini"><h3>Mean Decrease Accuracy · MDA</h3><p>Mengukur penurunan akurasi OOB ketika nilai peubah dipermutasi. Lebih dekat pada kontribusi prediktif, tetapi dipengaruhi korelasi dan variasi permutasi.</p></div>
+      </div>
+
+<div class="code"><div class="code-head"><span>R · Membangun Random Forest pada training</span><button class="copy" type="button">Salin</button></div><pre><code>set.seed(123)
+
+rf_model &lt;- randomForest(
+  Y ~ .,
+  data = train_data,
+  ntree = 500,
+  mtry = 3,
+  importance = TRUE
+)
+
+print(rf_model)
+importance(rf_model)
+varImpPlot(
+  rf_model,
+  main = &quot;Random Forest Variable Importance&quot;
+)</code></pre></div>
+<div class="code"><div class="code-head"><span>R · Mengurutkan importance dan memilih top-5</span><button class="copy" type="button">Salin</button></div><pre><code>imp &lt;- importance(rf_model)
+
+imp_gini &lt;- imp[
+  order(imp[, &quot;MeanDecreaseGini&quot;], decreasing = TRUE),
+]
+
+imp_acc &lt;- imp[
+  order(imp[, &quot;MeanDecreaseAccuracy&quot;], decreasing = TRUE),
+]
+
+top5 &lt;- names(
+  sort(imp[, &quot;MeanDecreaseAccuracy&quot;], decreasing = TRUE)
+)[1:5]
+
+imp_gini
+imp_acc
+top5</code></pre></div>
+
+      <div class="viz">
+        <div class="viz-head"><div><div class="viz-title">Cara membaca ranking importance</div><div class="muted">Bandingkan ukuran, jangan hanya mengambil satu ranking.</div></div><div class="controls"><button class="toggle active imp-btn" data-method="mda">MDA</button><button class="toggle imp-btn" data-method="mdg">MDG</button></div></div>
+        <div class="bars" id="importanceBars"></div>
+        <div class="caption">Skor dinormalisasi untuk ilustrasi. Ranking aktual diperoleh dari objek <code>imp</code> pada R.</div>
+      </div>
+      <div class="callout danger"><strong>Importance bukan kausalitas dan bukan uji signifikansi.</strong><p>Nilai tinggi berarti peubah membantu prediksi menurut model dan ukuran yang dipakai. Itu tidak membuktikan bahwa perubahan peubah akan menyebabkan perubahan respons.</p></div>
+
+<div class="question"><h3>Tugas Random Forest</h3><ol><li>Prediktor mana yang memiliki MDG tertinggi?</li><li>Prediktor mana yang memiliki MDA tertinggi?</li><li>Apakah ranking MDG dan MDA sama? Jelaskan mengapa perbedaan dapat muncul.</li><li>Apakah X9 atau X10 masuk ranking tinggi? Jika ya, apa yang perlu diperiksa?</li><li>Mengapa prediktor berkorelasi dapat saling ‘berbagi’ importance?</li></ol></div>
+</section>
+
+    <section class="section" id="s5">
+      <p class="kicker">Bagian 5 · Evaluasi data testing</p><h2>Bandingkan model yang benar-benar memakai subset terpilih</h2>
+      <p class="lead">Accuracy saja belum cukup, terutama ketika kelas gagal bayar lebih jarang. Precision melihat ketepatan prediksi default, recall melihat berapa banyak kasus default yang berhasil ditemukan, dan F1 menyeimbangkan keduanya.</p>
+      <div class="formula compact"><span class="term">Accuracy = (TP + TN) / N</span><span class="term">Precision = TP / (TP + FP)</span><span class="term">Recall = TP / (TP + FN)</span><span class="term">F1 = 2PR / (P + R)</span></div>
+
+<div class="code"><div class="code-head"><span>R · Fungsi evaluasi klasifikasi</span><button class="copy" type="button">Salin</button></div><pre><code>evaluate_model &lt;- function(actual, predicted) {
+  cm &lt;- table(
+    factor(actual, levels = c(0, 1)),
+    factor(predicted, levels = c(0, 1))
+  )
+
+  TN &lt;- cm[1, 1]; FP &lt;- cm[1, 2]
+  FN &lt;- cm[2, 1]; TP &lt;- cm[2, 2]
+
+  accuracy  &lt;- (TP + TN) / sum(cm)
+  precision &lt;- ifelse(TP + FP == 0, NA, TP / (TP + FP))
+  recall    &lt;- ifelse(TP + FN == 0, NA, TP / (TP + FN))
+  F1 &lt;- ifelse(
+    is.na(precision) || is.na(recall) || precision + recall == 0,
+    NA,
+    2 * precision * recall / (precision + recall)
+  )
+
+  data.frame(
+    Accuracy = accuracy,
+    Precision = precision,
+    Recall = recall,
+    F1 = F1
+  )
+}</code></pre></div>
+
+      <div class="viz">
+        <div class="viz-head"><div><div class="viz-title">Kalkulator confusion matrix</div><div class="muted">Ubah isi matriks dan lihat metrik yang berubah.</div></div></div>
+        <div class="metric-controls">
+          <div class="metric-control"><label for="tnInput">True Negative</label><input id="tnInput" type="number" min="0" value="140"></div>
+          <div class="metric-control"><label for="fpInput">False Positive</label><input id="fpInput" type="number" min="0" value="12"></div>
+          <div class="metric-control"><label for="fnInput">False Negative</label><input id="fnInput" type="number" min="0" value="18"></div>
+          <div class="metric-control"><label for="tpInput">True Positive</label><input id="tpInput" type="number" min="0" value="30"></div>
+        </div>
+        <div class="confusion"><div></div><div class="head">Prediksi 0</div><div class="head">Prediksi 1</div><div class="head">Aktual 0</div><div class="good" id="cmTN">TN 140</div><div class="bad" id="cmFP">FP 12</div><div class="head">Aktual 1</div><div class="bad" id="cmFN">FN 18</div><div class="good" id="cmTP">TP 30</div></div>
+        <div class="metric-output"><div class="metric-box"><small>Accuracy</small><strong id="mAcc">–</strong></div><div class="metric-box"><small>Precision</small><strong id="mPre">–</strong></div><div class="metric-box"><small>Recall</small><strong id="mRec">–</strong></div><div class="metric-box"><small>F1</small><strong id="mF1">–</strong></div></div>
+      </div>
+      <div class="important-fix"><strong>Perbandingan Random Forest dibuat konsisten.</strong><p>Setelah top-5 ditentukan dari training, latih ulang model <code>rf_top5</code> hanya dengan lima peubah tersebut. Dengan begitu, kolom “jumlah peubah = 5” benar-benar sesuai dengan model yang dievaluasi.</p></div>
+
+<div class="code"><div class="code-head"><span>R · Model LASSO dan Random Forest top-5</span><button class="copy" type="button">Salin</button></div><pre><code># LASSO pada lambda.min
+prob_lasso &lt;- predict(
+  fit_lasso,
+  newx = X_test,
+  s = &quot;lambda.min&quot;,
+  type = &quot;response&quot;
+)
+pred_lasso &lt;- ifelse(prob_lasso &gt;= 0.5, 1, 0)
+eval_lasso &lt;- evaluate_model(y_test, pred_lasso)
+
+# Latih ulang RF hanya dengan top-5 hasil training
+formula_rf5 &lt;- reformulate(top5, response = &quot;Y&quot;)
+
+set.seed(123)
+rf_top5 &lt;- randomForest(
+  formula_rf5,
+  data = train_data,
+  ntree = 500,
+  mtry = min(3, length(top5)),
+  importance = TRUE
+)
+
+prob_rf &lt;- predict(
+  rf_top5,
+  newdata = test_data,
+  type = &quot;prob&quot;
+)[, &quot;1&quot;]
+pred_rf &lt;- ifelse(prob_rf &gt;= 0.5, 1, 0)
+eval_rf &lt;- evaluate_model(y_test, pred_rf)
+
+eval_lasso
+eval_rf</code></pre></div>
+<div class="code"><div class="code-head"><span>R · Tabel perbandingan performa</span><button class="copy" type="button">Salin</button></div><pre><code>hasil &lt;- data.frame(
+  Metode = c(&quot;LASSO&quot;, &quot;Random Forest top-5&quot;),
+  Jumlah_Peubah = c(length(selected_min), length(top5)),
+  Accuracy = c(eval_lasso$Accuracy, eval_rf$Accuracy),
+  Precision = c(eval_lasso$Precision, eval_rf$Precision),
+  Recall = c(eval_lasso$Recall, eval_rf$Recall),
+  F1 = c(eval_lasso$F1, eval_rf$F1)
+)
+
+hasil[, 3:6] &lt;- round(hasil[, 3:6], 3)
+hasil</code></pre></div>
+
+      <div class="callout warning"><strong>Accuracy tinggi belum tentu cukup.</strong><p>Jika sebagian besar nasabah tidak default, model yang hampir selalu memprediksi kelas 0 dapat memiliki accuracy tinggi tetapi recall kelas default sangat rendah. Baca confusion matrix dan keempat metrik bersama-sama.</p></div>
+
+<div class="question"><h3>Interpretasi evaluasi test</h3><ol><li>Metode mana yang memakai peubah lebih sedikit?</li><li>Metode mana yang memiliki recall tertinggi untuk kelas default?</li><li>Apakah kesimpulan berubah jika hanya melihat accuracy?</li><li>Apa konsekuensi bisnis dari false negative pada kasus gagal bayar?</li><li>Model mana yang Anda pilih jika prediksi dan interpretasi sama-sama penting?</li></ol><textarea class="note-area" placeholder="Catatan diskusi…"></textarea></div>
+</section>
+
+    <section class="section" id="s6">
+      <p class="kicker">Bagian 6 · Evaluasi yang benar</p><h2>Cross-validation harus membawa seluruh proses seleksi ke dalam fold</h2>
+      <p>Kesalahan umum adalah melakukan seleksi satu kali pada seluruh data training, lalu menjalankan cross-validation hanya pada model akhirnya. Evaluasi seperti itu tetap optimistis karena validation fold sudah ikut memengaruhi peubah yang dipilih.</p>
+      <div class="grid">
+        <div class="mini" style="border-color:#edc2be;background:#fff5f4"><h3 style="color:var(--red)">× Prosedur bocor</h3><ol><li>Ranking/seleksi memakai semua data.</li><li>Baru membagi fold.</li><li>Melaporkan hasil validasi.</li></ol></div>
+        <div class="mini" style="border-color:#b9dccb;background:#f1fbf6"><h3 style="color:var(--green)">✓ Prosedur benar</h3><ol><li>Bentuk training dan validation fold.</li><li>Seleksi hanya pada training fold.</li><li>Nilai pada validation fold.</li></ol></div>
+      </div>
+
+<div class="code"><div class="code-head"><span>R · 5-fold CV dengan LASSO di dalam fold</span><button class="copy" type="button">Salin</button></div><pre><code>set.seed(123)
+K &lt;- 5
+fold_id &lt;- sample(rep(1:K, length.out = nrow(train_data)))
+cv_accuracy &lt;- numeric(K)
+
+for (k in 1:K) {
+  tr &lt;- train_data[fold_id != k, ]
+  va &lt;- train_data[fold_id == k, ]
+
+  Xtr &lt;- model.matrix(Y ~ ., tr)[, -1]
+  Xva &lt;- model.matrix(Y ~ ., va)[, -1]
+  ytr &lt;- as.integer(as.character(tr$Y))
+  yva &lt;- as.integer(as.character(va$Y))
+
+  set.seed(100 + k)
+  fit &lt;- cv.glmnet(
+    Xtr, ytr,
+    family = &quot;binomial&quot;,
+    alpha = 1,
+    nfolds = 5
+  )
+
+  pr &lt;- predict(
+    fit,
+    newx = Xva,
+    s = &quot;lambda.min&quot;,
+    type = &quot;response&quot;
+  )
+
+  pred &lt;- ifelse(pr &gt;= 0.5, 1, 0)
+  cv_accuracy[k] &lt;- mean(pred == yva)
+}
+
+cv_accuracy
+mean(cv_accuracy)
+sd(cv_accuracy)</code></pre></div>
+
+      <div class="table-wrap"><table><thead><tr><th>Pendekatan</th><th>Fokus</th><th>Pertanyaan yang dijawab</th></tr></thead><tbody>
+        <tr><td>Cross-validation</td><td>Performa</td><td>Seberapa baik pipeline memprediksi data yang tidak dipakai training?</td></tr>
+        <tr><td>Nested CV</td><td>Evaluasi setelah optimasi</td><td>Seberapa baik performa setelah seleksi dan tuning?</td></tr>
+        <tr><td>Stability selection</td><td>Konsistensi</td><td>Seberapa sering peubah tetap terpilih ketika data berubah?</td></tr>
+      </tbody></table></div>
+      <details><summary>Kapan Nested Cross-Validation diperlukan?</summary><div>Gunakan nested CV ketika inner CV dipakai untuk memilih metode, subset, dan hyperparameter, sedangkan outer CV dipakai untuk mengestimasi performa generalisasi. Nested CV bukan sekadar “menjalankan CV dua kali”; kedua lapisan memiliki fungsi berbeda.</div></details>
+
+<div class="question"><h3>Tugas evaluasi dan leakage</h3><ol><li>Mengapa data test tidak boleh dipakai memilih prediktor atau threshold?</li><li>Apa perbedaan training accuracy, validation accuracy, dan testing accuracy?</li><li>Mengapa seleksi harus dilakukan ulang pada setiap training fold?</li><li>Apa arti rata-rata dan simpangan baku accuracy hasil CV?</li><li>Dalam kondisi apa nested CV lebih tepat daripada CV biasa?</li></ol></div>
+</section>
+
+    <section class="section" id="s7">
+      <p class="kicker">Bagian 7 · Stability selection</p><h2>Peubah penting seharusnya tidak terlalu mudah berubah</h2>
+      <p class="lead">Stability selection mengulang seleksi pada banyak subsampel training. Untuk setiap peubah, kita menghitung proporsi berapa kali peubah tersebut terpilih.</p>
+      <div class="formula compact">π̂<sub>j</sub> = (1/B) × Σ I(X<sub>j</sub> terpilih pada subsampel b)</div>
+      <div class="pipeline"><div>Training</div><div>Ambil 70%</div><div>Fit LASSO</div><div>Catat peubah</div><div>Ulangi B kali</div></div>
+
+<div class="code"><div class="code-head"><span>R · Stability selection dengan 50 subsampel</span><button class="copy" type="button">Salin</button></div><pre><code>set.seed(123)
+B &lt;- 50
+p &lt;- ncol(train_data) - 1
+
+selection_count &lt;- setNames(
+  rep(0, p),
+  names(train_data)[-1]
+)
+
+for (b in 1:B) {
+  id &lt;- sample(
+    seq_len(nrow(train_data)),
+    size = floor(0.7 * nrow(train_data))
+  )
+  sub_data &lt;- train_data[id, ]
+
+  Xsub &lt;- model.matrix(Y ~ ., sub_data)[, -1]
+  ysub &lt;- as.integer(as.character(sub_data$Y))
+
+  set.seed(100 + b)
+  fit_sub &lt;- cv.glmnet(
+    Xsub, ysub,
+    family = &quot;binomial&quot;,
+    alpha = 1,
+    nfolds = 5
+  )
+
+  coef_sub &lt;- as.matrix(coef(fit_sub, s = &quot;lambda.min&quot;))
+  selected &lt;- setdiff(
+    rownames(coef_sub)[coef_sub[, 1] != 0],
+    &quot;(Intercept)&quot;
+  )
+
+  selection_count[selected] &lt;- selection_count[selected] + 1
+}
+
+selection_frequency &lt;- selection_count / B
+sort(selection_frequency, decreasing = TRUE)</code></pre></div>
+<div class="code"><div class="code-head"><span>R · Grafik kestabilan</span><button class="copy" type="button">Salin</button></div><pre><code>freq &lt;- sort(selection_frequency, decreasing = TRUE)
+
+par(mar = c(5, 9, 3, 1))
+barplot(
+  freq,
+  horiz = TRUE,
+  las = 1,
+  xlim = c(0, 1),
+  col = &quot;steelblue&quot;,
+  xlab = &quot;Frekuensi Terpilih&quot;,
+  main = &quot;Stability Selection&quot;
+)
+abline(v = 0.8, lty = 2, col = &quot;red&quot;, lwd = 2)</code></pre></div>
+
+      <div class="viz">
+        <div class="viz-head"><div><div class="viz-title">Membaca frekuensi seleksi</div><div class="muted">Geser batas eksploratif untuk melihat peubah yang lolos.</div></div><div class="slider-wrap"><label for="stabilityThreshold"><strong>Batas</strong></label><input id="stabilityThreshold" type="range" min="40" max="95" value="80"><output id="stabilityValue">0.80</output></div></div>
+        <div class="bars" id="stabilityBars"></div>
+        <div class="status-line"><span>Peubah di atas batas</span><strong id="stableVars">–</strong></div>
+        <div class="caption">Frekuensi pada visual adalah contoh untuk latihan interpretasi. Batas 0,80 bersifat eksploratif, bukan batas universal.</div>
+      </div>
+      <div class="table-wrap"><table><thead><tr><th>Proporsi</th><th>Interpretasi eksploratif</th></tr></thead><tbody><tr><td>≥ 0,80</td><td>Sangat konsisten</td></tr><tr><td>0,60–0,79</td><td>Cukup konsisten</td></tr><tr><td>0,40–0,59</td><td>Kurang konsisten</td></tr><tr><td>&lt; 0,40</td><td>Tidak konsisten</td></tr></tbody></table></div>
+
+<div class="question"><h3>Tugas stability selection</h3><ol><li>Prediktor mana yang paling konsisten terpilih?</li><li>Apakah semua peubah dari model LASSO awal memiliki frekuensi tinggi?</li><li>Mengapa suatu peubah dapat terpilih pada sebagian subsampel saja?</li><li>Bagaimana korelasi X1 dan X2 dapat memengaruhi kestabilan keduanya?</li><li>Mengapa stabilitas perlu dipertimbangkan bersama performa prediksi?</li></ol></div>
+</section>
+
+    <section class="section" id="s8">
+      <p class="kicker">Bagian 8 · Keputusan metode</p><h2>Metode terbaik bergantung pada tujuan, bukan satu angka</h2>
+      <p>Gunakan hasil eksperimen untuk membandingkan LASSO dan Random Forest. Jangan hanya melihat accuracy atau AUC; pertimbangkan jumlah peubah, stabilitas, interpretabilitas, dan waktu komputasi.</p>
+      <div class="table-wrap"><table class="blank-table"><thead><tr><th>Aspek</th><th>LASSO</th><th>Random Forest top-5</th><th>Interpretasi</th></tr></thead><tbody>
+        <tr><td>Prinsip seleksi</td><td>Regularisasi L1</td><td>Tree-based importance</td><td></td></tr><tr><td>Jumlah peubah</td><td></td><td>5</td><td></td></tr>
+        <tr><td>Peubah terpilih</td><td></td><td></td><td></td></tr><tr><td>Accuracy</td><td></td><td></td><td></td></tr>
+        <tr><td>Precision</td><td></td><td></td><td></td></tr><tr><td>Recall</td><td></td><td></td><td></td></tr><tr><td>F1</td><td></td><td></td><td></td></tr><tr><td>Kestabilan</td><td></td><td></td><td></td></tr>
+      </tbody></table></div>
+      <h3>Studi kasus keputusan</h3>
+      <p>Sebuah tim memiliki 50.000 observasi dan 120 prediktor. Hasil eksperimen awal:</p>
+      <div class="table-wrap"><table><thead><tr><th>Metode</th><th>Peubah terpilih</th><th>AUC CV</th><th>Waktu</th></tr></thead><tbody><tr><td>Filter</td><td>35</td><td>0,82</td><td>2 menit</td></tr><tr><td>Wrapper (RFE)</td><td>18</td><td>0,84</td><td>45 menit</td></tr><tr><td>LASSO</td><td>22</td><td>0,85</td><td>8 menit</td></tr><tr><td>Random Forest</td><td>25</td><td>0,86</td><td>12 menit</td></tr></tbody></table></div>
+      <div class="viz case-viz"><div class="viz-head"><div class="viz-title">Lihat trade-off studi kasus</div><div class="controls"><button class="toggle active case-btn" data-case="auc">AUC CV</button><button class="toggle case-btn" data-case="time">Waktu</button><button class="toggle case-btn" data-case="count">Jumlah peubah</button></div></div><div class="bars" id="caseBars"></div><div class="caption">Batang tertinggi tidak otomatis berarti keputusan terbaik. Ukuran yang diinginkan berbeda untuk AUC, waktu, dan jumlah peubah.</div></div>
+
+<div class="question"><h3>Diskusi penentuan metode</h3><ol><li>Metode mana yang menghasilkan AUC tertinggi?</li><li>Mengapa AUC tertinggi belum otomatis menjadi pilihan terbaik?</li><li>Jika prioritasnya screening cepat, metode mana yang masuk akal?</li><li>Jika prioritasnya interpretasi dan penyederhanaan, metode mana yang dipertimbangkan?</li><li>Bagaimana kestabilan peubah dapat mengubah rekomendasi akhir?</li><li>Buat satu paragraf rekomendasi dengan mempertimbangkan performa, kompleksitas, stabilitas, interpretabilitas, dan waktu.</li></ol><textarea class="note-area" placeholder="Catatan diskusi…"></textarea></div>
+</section>
+
+    <section class="section" id="s9">
+      <p class="kicker">Bagian 9 · Penugasan</p><h2>Luaran Pertemuan 12</h2>
+      <p>Kumpulkan <strong>script R</strong> dan <strong>laporan ringkas</strong> yang tidak hanya menampilkan output, tetapi juga menjelaskan makna statistik dan implikasinya terhadap pemilihan metode.</p>
+      <ul class="checklist">
+        <li>Hasil eksplorasi dan pembagian data.</li>
+        <li>Hasil seleksi peubah menggunakan LASSO pada <code>lambda.min</code> dan <code>lambda.1se</code>.</li>
+        <li>Grafik cross-validation dan regularization path.</li>
+        <li>Hasil variable importance Random Forest: MDA, MDG, dan top-5.</li>
+        <li>Perbandingan performa LASSO dan Random Forest top-5 pada data testing.</li>
+        <li>Hasil 5-fold CV dengan seleksi di dalam training fold.</li>
+        <li>Hasil stability selection beserta grafiknya.</li>
+        <li>Tabel perbandingan metode, kesimpulan, dan rekomendasi metode terbaik.</li>
+      </ul>
+      <div class="callout"><strong>Yang dinilai bukan banyaknya output.</strong><p>Fokuskan laporan pada alasan pemilihan λ, perbedaan ranking importance, trade-off metrik, indikasi kestabilan, dan rekomendasi yang konsisten dengan tujuan kasus.</p></div>
+    </section>
+
+    <section class="section" id="s10">
+      <p class="kicker">Bagian 10 · Ringkasan</p><h2>Lima hal yang perlu dibawa pulang</h2>
+      <div class="grid">
+        <div class="mini"><div class="num">1</div><h3>Embedded</h3><p>Seleksi berlangsung sebagai bagian dari estimasi model.</p></div>
+        <div class="mini"><div class="num">2</div><h3>LASSO</h3><p>λ mengontrol penyusutan; koefisien nol membentuk model sparse.</p></div>
+        <div class="mini"><div class="num">3</div><h3>Importance</h3><p>MDA dan MDG mengukur kontribusi dari sudut berbeda, bukan kausalitas.</p></div>
+        <div class="mini"><div class="num">4</div><h3>Evaluasi</h3><p>Split lebih dahulu dan ulangi seleksi di dalam training fold.</p></div>
+        <div class="mini"><div class="num">5</div><h3>Stabilitas</h3><p>Performa baik lebih meyakinkan jika peubah terpilih juga cukup konsisten.</p></div>
+        <div class="mini"><div class="num">✓</div><h3>Keputusan</h3><p>Pilih metode sesuai tujuan, kompleksitas, interpretasi, dan biaya komputasi.</p></div>
+      </div>
+      <div class="callout"><strong>Pesan utama</strong><p>Seleksi peubah yang dapat dipercaya adalah pipeline lengkap: data dipisahkan dengan benar, seleksi dan tuning dilakukan tanpa mengintip test, performa dinilai dengan metrik yang sesuai, dan kestabilan hasilnya diperiksa.</p></div>
+
+<div class="question"><h3>Refleksi penutup</h3><ol><li>Mengapa LASSO dapat menghasilkan koefisien nol sedangkan Ridge umumnya tidak?</li><li>Apa perbedaan Mean Decrease Gini dan Mean Decrease Accuracy?</li><li>Mengapa data leakage membuat performa terlihat terlalu optimistis?</li><li>Apakah peubah dengan frekuensi seleksi tertinggi pasti paling penting secara substantif?</li></ol></div>
+
+    </section>
+    <div class="footer">Praktikum 12 · STA2581 Sains Data · Embedded Methods dan Evaluasi Seleksi Peubah</div>
+  </main>
+</div>
+<button class="backtop" id="backtop" aria-label="Kembali ke atas">↑</button>
+
+
+<script>
+  const esc=s=>String(s).replace(/[&<>"']/g,m=>({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#039;"}[m]));
+  function mulberry32(a){return function(){let t=a+=0x6D2B79F5;t=Math.imul(t^t>>>15,t|1);t^=t+Math.imul(t^t>>>7,t|61);return((t^t>>>14)>>>0)/4294967296}}
+  const rand=mulberry32(2581); function normal(mu=0,sd=1){const u=Math.max(rand(),1e-9),v=rand();return mu+sd*Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v)}
+  const sim=[]; for(let i=0;i<180;i++){const x1=normal(50,15),x2=.65*x1+normal(0,10),x5=Math.max(0,normal(.4,.15)),x7=rand()<.25?1:0,eta=-3+.025*x2+2.5*x5+.9*x7,pr=1/(1+Math.exp(-eta));sim.push({x1,x2,y:rand()<pr?1:0})}
+  let dataView='scatter';
+  function renderData(){const el=document.getElementById('dataChart');if(dataView==='class'){const n0=sim.filter(d=>!d.y).length,n1=sim.length-n0,items=[["Y = 0",n0],["Y = 1",n1]],mx=Math.max(n0,n1);el.innerHTML=`<div class="bars">${items.map(([n,v])=>`<div class="bar-row"><div class="bar-name">${n}</div><div class="bar-track"><div class="bar-fill ${n==='Y = 1'?'neg':''}" style="width:${v/mx*100}%"></div></div><div class="bar-value">${v}</div></div>`).join('')}</div>`;return}
+    const W=760,H=330,p={l:58,r:20,t:20,b:48},xmin=Math.min(...sim.map(d=>d.x1)),xmax=Math.max(...sim.map(d=>d.x1)),ymin=Math.min(...sim.map(d=>d.x2)),ymax=Math.max(...sim.map(d=>d.x2));const X=x=>p.l+(x-xmin)/(xmax-xmin)*(W-p.l-p.r),Y=y=>H-p.b-(y-ymin)/(ymax-ymin)*(H-p.t-p.b);let s=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Scatterplot X1 dan X2">`;for(let i=0;i<=5;i++){let x=p.l+i*(W-p.l-p.r)/5,val=xmin+i*(xmax-xmin)/5;s+=`<line x1="${x}" y1="${p.t}" x2="${x}" y2="${H-p.b}" stroke="#e3ece7"/><text x="${x}" y="${H-20}" text-anchor="middle" fill="#65776e" font-size="12">${val.toFixed(0)}</text>`}for(let i=0;i<=5;i++){let y=H-p.b-i*(H-p.t-p.b)/5,val=ymin+i*(ymax-ymin)/5;s+=`<line x1="${p.l}" y1="${y}" x2="${W-p.r}" y2="${y}" stroke="#e3ece7"/><text x="${p.l-10}" y="${y+4}" text-anchor="end" fill="#65776e" font-size="12">${val.toFixed(0)}</text>`}sim.forEach(d=>{const c=d.y?'#df7138':'#168362';s+=`<circle cx="${X(d.x1)}" cy="${Y(d.x2)}" r="5" fill="${c}" fill-opacity=".75" stroke="#fff" stroke-width="1"><title>X1=${d.x1.toFixed(1)} · X2=${d.x2.toFixed(1)} · Y=${d.y}</title></circle>`});s+=`<text x="${(p.l+W-p.r)/2}" y="${H-3}" text-anchor="middle" fill="#42564c" font-size="13" font-weight="700">X1 · Pendapatan</text><text x="15" y="${H/2}" transform="rotate(-90 15 ${H/2})" text-anchor="middle" fill="#42564c" font-size="13" font-weight="700">X2 · Pinjaman</text></svg>`;el.innerHTML=s}
+  document.querySelectorAll('.data-view').forEach(b=>b.addEventListener('click',()=>{document.querySelectorAll('.data-view').forEach(x=>x.classList.remove('active'));b.classList.add('active');dataView=b.dataset.view;renderData()}));
+
+  const coefBase={X1:.22,X2:.58,X3:.08,X4:-.30,X5:.49,X6:.06,X7:.62,X8:.10,X9:.11,X10:-.09};
+  function renderCoef(){const s=+document.getElementById('lambdaSlider').value,lambda=Math.exp(-3+s/32),vals=Object.entries(coefBase).map(([n,b],i)=>{const shrink=Math.max(0,Math.abs(b)-lambda*(.065+i*.003));return[n,Math.sign(b)*shrink]});document.getElementById('lambdaValue').textContent=lambda.toFixed(2);document.getElementById('selectedCount').textContent=vals.filter(x=>Math.abs(x[1])>.004).length+' dari 10';document.getElementById('coefBars').innerHTML=vals.map(([n,v])=>{const w=Math.min(49,Math.abs(v)/.62*49),style=v>=0?`left:50%;width:${w}%`:`right:50%;width:${w}%`;return`<div class="coef-row"><div class="bar-name">${n}</div><div class="coef-track"><div class="coef-zero"></div>${Math.abs(v)>.004?`<div class="coef-fill ${v>=0?'pos':'neg'}" style="${style}"></div>`:''}</div><div class="coef-value">${v.toFixed(3)}</div></div>`}).join('')}
+  document.getElementById('lambdaSlider').addEventListener('input',renderCoef);
+
+  const imp={mda:{X2:100,X5:84,X7:72,X4:48,X1:42,X3:27,X8:21,X6:18,X9:15,X10:12},mdg:{X2:100,X1:88,X5:79,X4:61,X3:54,X10:45,X9:43,X8:28,X6:25,X7:23}};let impMethod='mda';
+  function simpleBars(el,items,max,format,cls=''){document.getElementById(el).innerHTML=items.map(([n,v])=>`<div class="bar-row"><div class="bar-name">${n}</div><div class="bar-track"><div class="bar-fill ${cls}" style="width:${v/max*100}%"></div></div><div class="bar-value">${format(v)}</div></div>`).join('')}
+  function renderImportance(){simpleBars('importanceBars',Object.entries(imp[impMethod]).sort((a,b)=>b[1]-a[1]),100,v=>v)}
+  document.querySelectorAll('.imp-btn').forEach(b=>b.addEventListener('click',()=>{document.querySelectorAll('.imp-btn').forEach(x=>x.classList.remove('active'));b.classList.add('active');impMethod=b.dataset.method;renderImportance()}));
+
+  function val(id){return Math.max(0,+document.getElementById(id).value||0)}
+  function renderMetrics(){const tn=val('tnInput'),fp=val('fpInput'),fn=val('fnInput'),tp=val('tpInput'),n=tn+fp+fn+tp,acc=n?(tp+tn)/n:0,pre=tp+fp?tp/(tp+fp):NaN,rec=tp+fn?tp/(tp+fn):NaN,f1=pre+rec?2*pre*rec/(pre+rec):NaN;document.getElementById('cmTN').textContent='TN '+tn;document.getElementById('cmFP').textContent='FP '+fp;document.getElementById('cmFN').textContent='FN '+fn;document.getElementById('cmTP').textContent='TP '+tp;const f=x=>Number.isFinite(x)?x.toFixed(3):'NA';document.getElementById('mAcc').textContent=f(acc);document.getElementById('mPre').textContent=f(pre);document.getElementById('mRec').textContent=f(rec);document.getElementById('mF1').textContent=f(f1)}
+  ['tnInput','fpInput','fnInput','tpInput'].forEach(id=>document.getElementById(id).addEventListener('input',renderMetrics));
+
+  const stable={X2:.96,X5:.90,X7:.84,X4:.68,X1:.54,X3:.43,X8:.36,X6:.30,X9:.22,X10:.18};
+  function renderStability(){const t=+document.getElementById('stabilityThreshold').value/100,items=Object.entries(stable).sort((a,b)=>b[1]-a[1]);document.getElementById('stabilityValue').textContent=t.toFixed(2);document.getElementById('stableVars').textContent=items.filter(x=>x[1]>=t).map(x=>x[0]).join(', ')||'Tidak ada';simpleBars('stabilityBars',items,1,v=>v.toFixed(2));}
+  document.getElementById('stabilityThreshold').addEventListener('input',renderStability);
+
+  const cases={auc:{Filter:.82,RFE:.84,LASSO:.85,"Random Forest":.86},time:{Filter:2,RFE:45,LASSO:8,"Random Forest":12},count:{Filter:35,RFE:18,LASSO:22,"Random Forest":25}};let caseMode='auc';
+  function renderCase(){const items=Object.entries(cases[caseMode]),mx=Math.max(...items.map(x=>x[1]));simpleBars('caseBars',items,mx,v=>caseMode==='auc'?v.toFixed(2):v+(caseMode==='time'?' m':' peubah'),caseMode==='time'?'time':'')}
+  document.querySelectorAll('.case-btn').forEach(b=>b.addEventListener('click',()=>{document.querySelectorAll('.case-btn').forEach(x=>x.classList.remove('active'));b.classList.add('active');caseMode=b.dataset.case;renderCase()}));
+
+  document.querySelectorAll('.copy').forEach(btn=>btn.addEventListener('click',async()=>{const txt=btn.closest('.code').querySelector('code').innerText;try{await navigator.clipboard.writeText(txt)}catch(e){const ta=document.createElement('textarea');ta.value=txt;document.body.appendChild(ta);ta.select();document.execCommand('copy');ta.remove()}const old=btn.textContent;btn.textContent='Tersalin ✓';setTimeout(()=>btn.textContent=old,1400)}));
+  const links=[...document.querySelectorAll('#toc a')],sections=[...document.querySelectorAll('main .section')];const obs=new IntersectionObserver(es=>{es.filter(e=>e.isIntersecting).sort((a,b)=>b.intersectionRatio-a.intersectionRatio).slice(0,1).forEach(e=>links.forEach(a=>a.classList.toggle('active',a.getAttribute('href')==='#'+e.target.id)))},{rootMargin:'-15% 0px -70% 0px',threshold:[0,.2,.5]});sections.forEach(s=>obs.observe(s));
+  const topBtn=document.getElementById('backtop');window.addEventListener('scroll',()=>topBtn.classList.toggle('show',scrollY>700));topBtn.addEventListener('click',()=>scrollTo({top:0,behavior:'smooth'}));
+  renderData();renderCoef();renderImportance();renderMetrics();renderStability();renderCase();
+</script>
+
+</body>
+</html>

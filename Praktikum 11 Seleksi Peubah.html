@@ -1,0 +1,539 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="description" content="Praktikum 11 STA2581 Sains Data: seleksi peubah dengan filter method, wrapper method, evaluasi data uji, dan pencegahan data leakage.">
+  <title>Praktikum 11 — Seleksi Peubah</title>
+  <style>
+    :root{
+      --ink:#15251f;--muted:#5e6e67;--paper:#fbfcf8;--card:#fff;
+      --green:#0c6248;--green-2:#168362;--mint:#dff3e9;--mint-2:#eff9f4;
+      --orange:#df7138;--orange-soft:#fff1e7;--red:#b94242;--red-soft:#fff0ef;
+      --blue:#3266b2;--blue-soft:#eef5ff;--line:#dce6df;--code:#10251e;
+      --shadow:0 16px 45px rgba(24,57,45,.09);--radius:22px;
+    }
+    *{box-sizing:border-box}
+    html{scroll-behavior:smooth;scroll-padding-top:24px}
+    body{margin:0;background:linear-gradient(180deg,#edf6f0 0,#f9fbf8 580px,var(--paper) 1000px);color:var(--ink);font:16px/1.72 Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+    a{color:inherit}.shell{width:min(1220px,calc(100% - 34px));margin:auto}
+    .hero{position:relative;overflow:hidden;padding:58px 0 44px}
+    .hero:before,.hero:after{content:"";position:absolute;border-radius:999px;filter:blur(2px);pointer-events:none}
+    .hero:before{width:390px;height:390px;right:-120px;top:-190px;background:rgba(223,113,56,.15)}
+    .hero:after{width:280px;height:280px;left:-110px;bottom:-190px;background:rgba(22,131,98,.16)}
+    .eyebrow{display:inline-flex;align-items:center;gap:9px;padding:7px 12px;border:1px solid rgba(12,98,72,.18);border-radius:999px;background:rgba(255,255,255,.72);color:var(--green);font-size:.78rem;font-weight:800;letter-spacing:.1em;text-transform:uppercase}
+    .eyebrow:before{content:"";width:8px;height:8px;border-radius:50%;background:var(--orange)}
+    h1{max-width:820px;margin:19px 0 13px;font:800 clamp(2.45rem,6vw,5rem)/1.02 Georgia,"Times New Roman",serif;letter-spacing:-.045em}
+    .hero p{max-width:760px;margin:0;color:#40534a;font-size:clamp(1rem,2vw,1.22rem)}
+    .hero-meta{display:flex;flex-wrap:wrap;gap:10px;margin-top:25px}.pill{padding:8px 12px;border-radius:999px;background:#fff;border:1px solid var(--line);font-size:.86rem;font-weight:750;box-shadow:0 5px 18px rgba(24,57,45,.05)}
+    .layout{display:grid;grid-template-columns:250px minmax(0,1fr);gap:28px;align-items:start;padding-bottom:90px}
+    aside{position:sticky;top:18px;padding:16px;background:rgba(255,255,255,.86);border:1px solid var(--line);border-radius:20px;box-shadow:var(--shadow);backdrop-filter:blur(12px)}
+    aside strong{display:block;padding:3px 9px 10px;color:var(--green);font-size:.77rem;text-transform:uppercase;letter-spacing:.1em}
+    nav a{display:flex;gap:10px;align-items:flex-start;padding:8px 9px;border-radius:10px;text-decoration:none;color:#526259;font-size:.83rem;line-height:1.38;transition:.18s}
+    nav a span{flex:0 0 20px;color:#90a199;font-variant-numeric:tabular-nums}nav a:hover,nav a.active{background:var(--mint);color:var(--green);font-weight:760}
+    main{min-width:0}.section{margin:0 0 24px;padding:clamp(22px,4vw,38px);background:var(--card);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow)}
+    .kicker{margin:0 0 7px;color:var(--orange);font-size:.76rem;font-weight:850;text-transform:uppercase;letter-spacing:.12em}.section h2{margin:0 0 13px;font:800 clamp(1.55rem,3vw,2.3rem)/1.18 Georgia,"Times New Roman",serif;letter-spacing:-.02em}.section h3{margin:28px 0 8px;font-size:1.14rem;line-height:1.35}.lead{color:#42564c;font-size:1.05rem}.muted{color:var(--muted)}
+    .grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:15px}.grid.three{grid-template-columns:repeat(3,minmax(0,1fr))}.mini{padding:18px;border:1px solid var(--line);border-radius:17px;background:#fcfdfb}.mini h3{margin:0 0 7px;font-size:1rem}.mini p{margin:0;color:var(--muted);font-size:.92rem}.num{display:grid;place-items:center;width:35px;height:35px;margin-bottom:12px;border-radius:12px;background:var(--mint);color:var(--green);font-weight:900}
+    .callout{margin:18px 0;padding:17px 18px;border-left:5px solid var(--green);border-radius:4px 15px 15px 4px;background:var(--mint-2)}.callout.warning{border-color:var(--orange);background:var(--orange-soft)}.callout.danger{border-color:var(--red);background:var(--red-soft)}.callout strong{display:block;margin-bottom:3px}.callout p{margin:0}
+    .flow{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin:20px 0}.flow div{position:relative;padding:14px 12px;border-radius:14px;background:var(--mint-2);border:1px solid #cfe7da;text-align:center;font-size:.88rem;font-weight:800}.flow div:not(:last-child):after{content:"→";position:absolute;right:-18px;top:50%;transform:translateY(-50%);z-index:2;color:var(--orange);font-size:1.25rem}
+    .table-wrap{overflow-x:auto;margin:17px 0;border:1px solid var(--line);border-radius:15px}table{width:100%;border-collapse:collapse;min-width:600px}th,td{padding:12px 14px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}th{background:#eef7f2;color:var(--green);font-size:.78rem;text-transform:uppercase;letter-spacing:.06em}tr:last-child td{border-bottom:0}td{font-size:.91rem}
+    .code{position:relative;margin:16px 0;border:1px solid #23443a;border-radius:16px;overflow:hidden;background:var(--code);box-shadow:0 12px 28px rgba(10,35,27,.16)}.code-head{display:flex;align-items:center;justify-content:space-between;padding:9px 12px;background:#18372d;border-bottom:1px solid rgba(255,255,255,.09);color:#bdd8cd;font-size:.75rem;font-weight:800;letter-spacing:.08em;text-transform:uppercase}.copy{border:1px solid rgba(255,255,255,.18);border-radius:9px;background:rgba(255,255,255,.06);color:#eef8f3;padding:6px 9px;cursor:pointer;font:700 .74rem inherit}.copy:hover{background:rgba(255,255,255,.13)}pre{margin:0;padding:18px;overflow:auto;color:#e5f3ec;font:13.2px/1.58 "SFMono-Regular",Consolas,"Liberation Mono",monospace;tab-size:2}pre .com{color:#8db3a3}pre .fn{color:#ffc28e}pre .str{color:#a8d9ff}pre .kw{color:#f4a6c4}
+    .output{margin:14px 0;padding:15px 17px;border:1px dashed #aec5ba;border-radius:14px;background:#f7faf8;color:#30443b;font:13px/1.55 "SFMono-Regular",Consolas,monospace;white-space:pre-wrap}.output:before{content:"CONTOH HASIL";display:block;margin-bottom:8px;color:#71867c;font:800 .7rem/1.2 Inter,system-ui,sans-serif;letter-spacing:.1em}
+    .question{margin:18px 0;padding:18px;border:1px solid #f0cdb8;border-radius:17px;background:#fff9f4}.question h3{margin:0 0 8px;color:#9a4d25;font-size:1rem}.question ol,.question ul{margin:7px 0 0;padding-left:22px}.question li+li{margin-top:5px}.note-area{width:100%;min-height:78px;margin-top:12px;padding:12px;border:1px solid #e8c9b7;border-radius:12px;background:#fff;resize:vertical;font:inherit;color:inherit}
+    .viz{margin:20px 0;border:1px solid var(--line);border-radius:18px;background:#fbfdfb;overflow:hidden}.viz-head{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 16px;border-bottom:1px solid var(--line);background:#f2f8f4}.viz-title{font-weight:850}.controls{display:flex;flex-wrap:wrap;gap:7px}button.toggle,select{border:1px solid #bfd5c9;border-radius:10px;background:#fff;color:var(--green);padding:7px 10px;font:750 .82rem inherit;cursor:pointer}button.toggle.active{background:var(--green);border-color:var(--green);color:#fff}.chart{padding:14px;min-height:300px}.chart svg{display:block;width:100%;height:auto}.caption{padding:0 16px 15px;color:var(--muted);font-size:.83rem}.legend{display:flex;gap:15px;flex-wrap:wrap;font-size:.8rem;color:var(--muted)}.dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:5px}.dot.train{background:var(--green-2)}.dot.test{background:var(--orange)}
+    .bars{padding:17px}.bar-row{display:grid;grid-template-columns:58px 1fr 64px;gap:10px;align-items:center;margin:8px 0}.bar-name{font:750 .82rem monospace}.bar-track{height:20px;border-radius:7px;background:#e9f0ec;overflow:hidden}.bar-fill{height:100%;border-radius:7px;background:var(--green-2);transition:width .35s}.bar-fill.neg{background:#d45a50}.bar-value{text-align:right;color:var(--muted);font:750 .78rem monospace}
+    .metric-card{padding:18px;border:1px solid var(--line);border-radius:17px;background:#fcfdfc}.metric-card small{display:block;color:var(--muted);font-weight:750}.metric-card strong{display:block;margin:5px 0;color:var(--green);font:800 1.75rem Georgia,serif}.metric-card p{margin:0;color:var(--muted);font-size:.86rem}.formula{margin:15px 0;padding:15px 17px;text-align:center;background:var(--blue-soft);border:1px solid #cfddf3;border-radius:14px;color:#244c86;font:italic 1.05rem Georgia,serif}
+    details{margin:12px 0;border:1px solid var(--line);border-radius:14px;background:#fbfdfb}summary{padding:13px 15px;cursor:pointer;color:var(--green);font-weight:850}details>div{padding:0 15px 15px}.checklist{list-style:none;padding:0;margin:13px 0}.checklist li{position:relative;padding:8px 0 8px 34px;border-bottom:1px solid #edf1ee}.checklist li:before{content:"✓";position:absolute;left:0;top:8px;display:grid;place-items:center;width:22px;height:22px;border-radius:7px;background:var(--mint);color:var(--green);font-weight:900}
+    .footer{padding:26px;text-align:center;color:#718078;font-size:.84rem}.backtop{position:fixed;right:20px;bottom:20px;width:43px;height:43px;border:0;border-radius:14px;background:var(--green);color:#fff;box-shadow:0 10px 25px rgba(12,98,72,.28);cursor:pointer;opacity:0;pointer-events:none;transition:.2s}.backtop.show{opacity:1;pointer-events:auto}
+    @media(max-width:940px){.layout{grid-template-columns:1fr}aside{position:relative;top:0}aside nav{display:grid;grid-template-columns:repeat(2,1fr)}.grid.three{grid-template-columns:1fr 1fr}}
+    @media(max-width:650px){.shell{width:min(100% - 20px,1220px)}.hero{padding-top:36px}.section{padding:21px 17px}.grid,.grid.three{grid-template-columns:1fr}.flow{grid-template-columns:1fr}.flow div:not(:last-child):after{content:"↓";right:auto;left:50%;top:auto;bottom:-23px}.viz-head{align-items:flex-start;flex-direction:column}aside nav{grid-template-columns:1fr}.bar-row{grid-template-columns:54px 1fr 54px}pre{font-size:12px}}
+    @media print{body{background:#fff}.hero{padding:20px 0}.layout{display:block}aside,.backtop,.copy,.controls,.note-area{display:none!important}.section{box-shadow:none;break-inside:avoid}.code{box-shadow:none}.viz{break-inside:avoid}}
+  </style>
+</head>
+<body>
+  <header class="hero" id="top">
+    <div class="shell">
+      <span class="eyebrow">STA2581 Sains Data · Pertemuan 11</span>
+      <h1>Seleksi Peubah</h1>
+      <p>Memilih prediktor yang relevan dengan <em>filter method</em> dan <em>wrapper method</em>, lalu membuktikan kualitas pilihannya pada data yang belum pernah dipakai untuk memilih model.</p>
+      <div class="hero-meta"><span class="pill">Dataset: <code>mtcars</code> &amp; <code>iris</code></span><span class="pill">Durasi: ±120 menit</span><span class="pill">Fokus: relevansi · AIC · MAE · RMSE</span></div>
+    </div>
+  </header>
+
+  <div class="shell layout">
+    <aside aria-label="Daftar isi">
+      <strong>Daftar isi</strong>
+      <nav id="toc">
+        <a href="#s1"><span>01</span>Mengapa menyeleksi?</a><a href="#s2"><span>02</span>Siapkan seluruh data</a>
+        <a href="#s3"><span>03</span>Eksplorasi seluruh data</a><a href="#s4"><span>04</span>Variance threshold</a>
+        <a href="#s5"><span>05</span>Pearson &amp; Spearman</a><a href="#s6"><span>06</span>ANOVA &amp; Chi-square</a>
+        <a href="#s7"><span>07</span>Wrapper seluruh data</a><a href="#s8"><span>08</span>Split &amp; evaluasi</a>
+        <a href="#s9"><span>09</span>Data leakage</a><a href="#s10"><span>10</span>Luaran</a>
+        <a href="#s11"><span>11</span>Ringkasan</a>
+      </nav>
+    </aside>
+
+    <main>
+      <section class="section" id="s1">
+        <p class="kicker">Bagian 1 · Orientasi</p><h2>Mengapa tidak semua peubah perlu dibawa?</h2>
+        <p class="lead">Banyak prediktor belum tentu berarti banyak informasi. Sebagian peubah bisa tidak relevan, membawa informasi yang sama, atau justru menambah noise. Seleksi peubah membantu kita memperoleh model yang lebih ringkas tanpa kehilangan informasi penting.</p>
+        <div class="grid three">
+          <div class="mini"><div class="num">R</div><h3>Relevansi</h3><p>Apakah peubah membawa informasi tentang respons?</p></div>
+          <div class="mini"><div class="num">↔</div><h3>Redundansi</h3><p>Apakah informasinya sudah diwakili peubah lain?</p></div>
+          <div class="mini"><div class="num">D</div><h3>Dimensi</h3><p>Apakah tambahan peubah sepadan dengan kompleksitasnya?</p></div>
+        </div>
+        <div class="callout"><strong>Tujuan utamanya bukan mencari model dengan peubah sesedikit mungkin.</strong><p>Kita mencari subset yang relevan, cukup stabil, mudah dijelaskan, dan mendukung tujuan analisis.</p></div>
+        <details><summary>Bedakan feature selection dan feature extraction</summary><div><strong>Feature selection</strong> mempertahankan identitas peubah asli—misalnya memilih <code>wt</code>, <code>hp</code>, dan <code>qsec</code>. <strong>Feature extraction</strong> membentuk representasi baru dari beberapa peubah—misalnya komponen utama pada PCA. Karena itu, PCA bukan metode seleksi peubah.</div></details>
+        <h3>Filter dan wrapper: dua cara melihat masalah yang sama</h3>
+        <div class="table-wrap"><table><thead><tr><th>Aspek</th><th>Filter method</th><th>Wrapper method</th></tr></thead><tbody>
+          <tr><td>Dasar seleksi</td><td>Karakteristik data: ragam atau hubungan dengan respons</td><td>Kinerja model dari kandidat subset</td></tr>
+          <tr><td>Cara bekerja</td><td>Menilai peubah satu per satu</td><td>Mencoba kombinasi peubah melalui model</td></tr>
+          <tr><td>Komputasi</td><td>Cepat; cocok untuk prediktor sangat banyak</td><td>Lebih mahal; model dilatih berulang</td></tr>
+          <tr><td>Kekuatan</td><td>Sederhana dan bebas dari algoritma model</td><td>Mempertimbangkan peubah dalam konteks model</td></tr>
+          <tr><td>Keterbatasan</td><td>Dapat memilih peubah yang redundan</td><td>Berisiko menyesuaikan diri terlalu kuat pada data latih</td></tr>
+        </tbody></table></div>
+        <details><summary>Peta metode yang lebih luas</summary><div><strong>Mutual information</strong> merupakan filter yang dapat menangkap ketergantungan nonlinear. <strong>Recursive Feature Elimination (RFE)</strong> adalah wrapper yang membuang peubah secara berulang berdasarkan importance model. Ada pula metode <strong>embedded</strong>, seperti LASSO, yang melakukan seleksi sebagai bagian dari proses pelatihan. Praktikum ini memusatkan latihan pada korelasi serta forward–backward selection.</div></details>
+        <div class="question"><h3>Pertanyaan awal</h3><ol><li>Apakah peubah dengan korelasi tinggi terhadap respons selalu menjadi peubah terbaik dalam model?</li><li>Apa perbedaan utama antara filter dan wrapper?</li><li>Jika dua peubah sangat berkorelasi satu sama lain, apakah keduanya harus dipertahankan?</li></ol></div>
+      </section>
+
+      <section class="section" id="s2">
+        <p class="kicker">Bagian 2 · Eksplorasi awal</p><h2>Kenali seluruh data terlebih dahulu</h2>
+        <p>Data yang digunakan adalah <code>mtcars</code>, yaitu data 32 mobil dengan 11 peubah. Peubah <code>mpg</code> digunakan sebagai respons, sedangkan sepuluh peubah lainnya menjadi kandidat prediktor. Sebelum melakukan seleksi, periksa struktur, dimensi, dan ringkasan data terlebih dahulu.</p>
+        <div class="code"><div class="code-head"><span>R · Menyiapkan seluruh data</span><button class="copy">Salin</button></div><pre><code><span class="fn">data</span>(mtcars)
+
+<span class="fn">str</span>(mtcars)
+<span class="fn">dim</span>(mtcars)
+<span class="fn">summary</span>(mtcars)
+
+y &lt;- mtcars$mpg
+X &lt;- mtcars[, <span class="fn">setdiff</span>(<span class="fn">names</span>(mtcars), "mpg")]
+
+<span class="fn">head</span>(X)
+<span class="fn">head</span>(y)</code></pre></div>
+        <div class="output">[1] 32 11
+
+Respons   : mpg
+Prediktor : cyl, disp, hp, drat, wt, qsec, vs, am, gear, carb</div>
+      </section>
+
+      <section class="section" id="s3">
+        <p class="kicker">Bagian 3 · Eksplorasi seluruh data</p><h2>Lihat pola dan kemungkinan redundansi</h2>
+        <p class="lead">Mulai dengan scatterplot. Kita belum memilih model; kita sedang membaca pola: arah hubungan, bentuknya, kekuatan relatif, serta titik yang berpotensi berpengaruh besar.</p>
+        <div class="code"><div class="code-head"><span>R · Scatterplot seluruh data</span><button class="copy">Salin</button></div><pre><code><span class="fn">par</span>(mfrow = <span class="fn">c</span>(2, 2), mar = <span class="fn">c</span>(4, 4, 2, 1))
+
+<span class="fn">plot</span>(mpg ~ wt, data = mtcars, pch = 19,
+     col = "#16836299", main = "MPG vs Weight")
+<span class="fn">plot</span>(mpg ~ hp, data = mtcars, pch = 19,
+     col = "#16836299", main = "MPG vs Horsepower")
+<span class="fn">plot</span>(mpg ~ disp, data = mtcars, pch = 19,
+     col = "#16836299", main = "MPG vs Displacement")
+<span class="fn">plot</span>(mpg ~ qsec, data = mtcars, pch = 19,
+     col = "#16836299", main = "MPG vs Quarter Mile Time")
+
+<span class="fn">par</span>(mfrow = <span class="fn">c</span>(1, 1))</code></pre></div>
+        <div class="viz">
+          <div class="viz-head"><div><div class="viz-title">Eksplorasi mpg vs prediktor</div><div class="legend"><span><i class="dot train"></i>Data utama / train</span><span><i class="dot test"></i>Test setelah split</span></div></div><div class="controls"><select id="scatterVar" aria-label="Pilih prediktor"><option value="wt">wt</option><option value="hp">hp</option><option value="disp">disp</option><option value="qsec">qsec</option></select><button class="toggle active" id="showAll">Seluruh data</button><button class="toggle" id="showSplit">Tandai train–test</button></div></div>
+          <div class="chart" id="scatterChart" aria-label="Scatterplot interaktif"></div>
+          <div class="caption">Arahkan kursor ke titik untuk melihat nama mobil dan nilainya. Tampilan awal memakai seluruh data. Setelah sampai Bagian 8, aktifkan <strong>Tandai train–test</strong> untuk melihat hasil pembagiannya.</div>
+        </div>
+        <div class="question"><h3>Diskusi eksplorasi</h3><ol><li>Prediktor mana yang paling jelas memiliki hubungan linear dengan <code>mpg</code>?</li><li>Apakah beberapa prediktor tampak membawa informasi yang mirip?</li><li>Jika <code>wt</code> dan <code>disp</code> sama-sama kuat, apakah keduanya pasti perlu masuk model?</li></ol></div>
+      </section>
+
+      <section class="section" id="s4">
+        <p class="kicker">Bagian 4 · Filter method</p><h2>Variance threshold: apakah peubah cukup bervariasi?</h2>
+        <p>Peubah yang konstan tidak dapat menjelaskan perbedaan respons. Peubah yang hampir konstan juga sering hanya membawa sedikit informasi. Karena itu, ragam dapat dipakai sebagai penyaringan awal.</p>
+        <div class="formula">Var(X) = 1/(n − 1) · Σ (x<sub>i</sub> − x̄)<sup>2</sup></div>
+        <div class="code"><div class="code-head"><span>R · Menghitung ragam seluruh prediktor</span><button class="copy">Salin</button></div><pre><code>var_X &lt;- <span class="fn">sapply</span>(X, var)
+<span class="fn">sort</span>(var_X)
+
+threshold_var &lt;- 0.01
+selected_var &lt;- <span class="fn">names</span>(
+  var_X[var_X &gt; threshold_var]
+)
+
+selected_var</code></pre></div>
+        <div class="output">      am       vs     drat     gear       wt     carb      cyl     qsec       hp     disp
+   0.249    0.254    0.286    0.544    0.957    2.609    3.190    3.193 4700.867 15360.800
+
+Semua prediktor melewati threshold 0.01.</div>
+        <div class="callout warning"><strong>Ragam bergantung pada satuan.</strong><p><code>disp</code> terlihat jauh lebih bervariasi daripada <code>wt</code>, tetapi keduanya memang berada pada skala yang berbeda. Ragam besar juga tidak otomatis berarti prediktor informatif bagi <code>mpg</code>.</p></div>
+        <div class="question"><h3>Diskusi variance threshold</h3><ol><li>Apakah semua peubah dengan ragam kecil harus dihapus?</li><li>Mengapa peubah dengan ragam besar belum tentu informatif?</li><li>Bagaimana skala pengukuran memengaruhi keputusan berbasis ragam?</li></ol></div>
+      </section>
+
+      <section class="section" id="s5">
+        <p class="kicker">Bagian 5 · Filter method</p><h2>Pearson dan Spearman: hubungan yang sama, sudut pandang berbeda</h2>
+        <div class="grid">
+          <div class="mini"><h3>Pearson</h3><p>Mengukur kekuatan dan arah hubungan <strong>linear</strong> berdasarkan nilai asli. Sensitif terhadap pencilan.</p></div>
+          <div class="mini"><h3>Spearman</h3><p>Mengukur hubungan <strong>monotonik</strong> berdasarkan peringkat. Tidak mengharuskan pola berupa garis lurus.</p></div>
+        </div>
+        <div class="code"><div class="code-head"><span>R · Ranking korelasi seluruh data</span><button class="copy">Salin</button></div><pre><code>cor_pearson &lt;- <span class="fn">sapply</span>(X, <span class="kw">function</span>(x) {
+  <span class="fn">cor</span>(x, y, method = "pearson")
+})
+
+cor_spearman &lt;- <span class="fn">sapply</span>(X, <span class="kw">function</span>(x) {
+  <span class="fn">cor</span>(x, y, method = "spearman")
+})
+
+hasil_korelasi &lt;- <span class="fn">data.frame</span>(
+  Peubah   = <span class="fn">names</span>(cor_pearson),
+  Pearson  = <span class="fn">as.numeric</span>(cor_pearson),
+  Spearman = <span class="fn">as.numeric</span>(cor_spearman)
+)
+
+hasil_korelasi$Rank_Pearson &lt;- <span class="fn">rank</span>(-<span class="fn">abs</span>(hasil_korelasi$Pearson))
+hasil_korelasi$Rank_Spearman &lt;- <span class="fn">rank</span>(-<span class="fn">abs</span>(hasil_korelasi$Spearman))
+
+hasil_korelasi[<span class="fn">order</span>(hasil_korelasi$Rank_Pearson), ]</code></pre></div>
+        <div class="viz">
+          <div class="viz-head"><div class="viz-title">Ranking korelasi absolut</div><div class="controls"><select id="corrData" aria-label="Pilih data korelasi"><option value="all">Seluruh data</option><option value="train">Data train</option></select><button class="toggle active corr-btn" data-method="pearson">Pearson</button><button class="toggle corr-btn" data-method="spearman">Spearman</button></div></div>
+          <div class="bars" id="corrBars"></div>
+          <div class="caption">Panjang batang menunjukkan |korelasi|. Warna hijau berarti hubungan positif dan merah berarti hubungan negatif.</div>
+        </div>
+        <h3>Memilih peubah dengan threshold Pearson</h3>
+        <div class="code"><div class="code-head"><span>R · Filter pada seluruh data</span><button class="copy">Salin</button></div><pre><code>threshold_cor &lt;- 0.5
+
+selected_filter &lt;- <span class="fn">names</span>(
+  cor_pearson[<span class="fn">abs</span>(cor_pearson) &gt;= threshold_cor]
+)
+
+formula_filter &lt;- <span class="fn">reformulate</span>(
+  selected_filter,
+  response = "mpg"
+)
+
+model_filter_all &lt;- <span class="fn">lm</span>(formula_filter, data = mtcars)
+
+selected_filter
+<span class="fn">formula</span>(model_filter_all)</code></pre></div>
+        <div class="output">[1] "cyl" "disp" "hp" "drat" "wt" "vs" "am" "carb"
+
+mpg ~ cyl + disp + hp + drat + wt + vs + am + carb</div>
+        <div class="callout"><strong>Mengapa menggunakan nilai absolut?</strong><p>Korelasi −0.87 sama kuatnya dengan +0.87; tandanya hanya menunjukkan arah. Meski demikian, threshold 0.5 adalah keputusan praktis untuk latihan, bukan aturan universal.</p></div>
+        <div class="question"><h3>Diskusi korelasi</h3><ol><li>Peubah mana yang menempati peringkat pertama pada Pearson dan Spearman?</li><li>Peubah mana yang perubahan peringkatnya paling besar?</li><li>Dalam situasi apa Spearman lebih sesuai daripada Pearson?</li><li>Mengapa filter korelasi dapat memilih beberapa prediktor yang redundan?</li></ol></div>
+      </section>
+
+      <section class="section" id="s6">
+        <p class="kicker">Bagian 6 · Filter untuk tipe data lain</p><h2>ANOVA dan Chi-square</h2>
+        <p class="lead">Jenis respons dan prediktor menentukan alat yang masuk akal. Korelasi bukan jawaban untuk semua kombinasi tipe data.</p>
+        <div class="table-wrap"><table><thead><tr><th>Prediktor</th><th>Respons</th><th>Filter yang sesuai</th><th>Yang diukur</th></tr></thead><tbody>
+          <tr><td>Numerik</td><td>Numerik</td><td>Pearson / Spearman</td><td>Hubungan linear / monotonik</td></tr>
+          <tr><td>Numerik</td><td>Kategorik</td><td>ANOVA</td><td>Perbedaan rata-rata antarkelompok</td></tr>
+          <tr><td>Kategorik</td><td>Kategorik</td><td>Chi-square</td><td>Asosiasi pada tabel kontingensi</td></tr>
+        </tbody></table></div>
+        <h3>ANOVA: prediktor numerik, respons kategorik</h3>
+        <div class="code"><div class="code-head"><span>R · ANOVA filter pada iris</span><button class="copy">Salin</button></div><pre><code><span class="fn">data</span>(iris)
+predictor &lt;- <span class="fn">names</span>(iris)[1:4]
+
+f_score &lt;- <span class="fn">sapply</span>(predictor, <span class="kw">function</span>(v) {
+  model &lt;- <span class="fn">aov</span>(
+    <span class="fn">as.formula</span>(<span class="fn">paste</span>(v, "~ Species")),
+    data = iris
+  )
+  <span class="fn">summary</span>(model)[[1]][["F value"]][1]
+})
+
+<span class="fn">sort</span>(f_score, decreasing = TRUE)</code></pre></div>
+        <div class="output">Petal.Length  1180.161
+Petal.Width    960.007
+Sepal.Length   119.265
+Sepal.Width     49.160</div>
+        <h3>Chi-square: dua peubah kategorik</h3>
+        <div class="code"><div class="code-head"><span>R · cyl dan am pada mtcars</span><button class="copy">Salin</button></div><pre><code>tab &lt;- <span class="fn">table</span>(
+  cyl = <span class="fn">factor</span>(mtcars$cyl),
+  am  = <span class="fn">factor</span>(mtcars$am)
+)
+
+uji_chi &lt;- <span class="fn">chisq.test</span>(tab)
+tab
+uji_chi
+uji_chi$expected
+
+<span class="com"># Gunakan Fisher bila frekuensi harapan terlalu kecil</span>
+<span class="fn">fisher.test</span>(tab)</code></pre></div>
+        <div class="callout warning"><strong>Chi-square tidak menunjukkan arah hubungan.</strong><p>Nilai uji menjawab apakah pola tabel berbeda dari kondisi independen, bukan kategori mana yang “menaikkan” kategori lain. Periksa juga frekuensi harapan sebelum menafsirkan hasil.</p></div>
+        <div class="question"><h3>Diskusi filter kategorik</h3><ol><li>Peubah <code>iris</code> mana yang memiliki statistik F terbesar? Apa artinya?</li><li>Apa hipotesis nol pada uji Chi-square?</li><li>Mengapa nilai Chi-square tidak menunjukkan arah hubungan?</li></ol></div>
+      </section>
+
+      <section class="section" id="s7">
+        <p class="kicker">Bagian 7 · Wrapper pada seluruh data</p><h2>Biarkan kinerja model memandu pencarian subset</h2>
+        <p><strong>Forward selection</strong> mulai dari model kosong lalu menambahkan peubah. <strong>Backward elimination</strong> mulai dari model penuh lalu menghapus peubah. Keduanya memilih langkah yang paling memperbaiki AIC.</p>
+        <div class="formula">AIC = −2ℓ(θ̂) + 2k &nbsp; · &nbsp; lebih kecil berarti kompromi kecocokan–kompleksitas yang lebih baik</div>
+        <div class="grid">
+          <div class="mini"><h3>Forward</h3><p>Mulai dari ∅ → coba setiap prediktor → masukkan kandidat dengan AIC terbaik → berhenti jika tidak ada perbaikan.</p></div>
+          <div class="mini"><h3>Backward</h3><p>Mulai dari semua prediktor → coba hapus satu per satu → buang kandidat dengan AIC terbaik → berhenti jika tidak ada perbaikan.</p></div>
+        </div>
+        <div class="code"><div class="code-head"><span>R · Forward dan backward pada seluruh data</span><button class="copy">Salin</button></div><pre><code>model_null &lt;- <span class="fn">lm</span>(mpg ~ 1, data = mtcars)
+model_full &lt;- <span class="fn">lm</span>(mpg ~ ., data = mtcars)
+
+model_forward_all &lt;- <span class="fn">step</span>(
+  model_null,
+  scope = <span class="fn">list</span>(
+    lower = <span class="fn">formula</span>(model_null),
+    upper = <span class="fn">formula</span>(model_full)
+  ),
+  direction = "forward",
+  trace = 1
+)
+
+model_backward_all &lt;- <span class="fn">step</span>(
+  model_full,
+  direction = "backward",
+  trace = 1
+)
+
+<span class="fn">formula</span>(model_forward_all)
+<span class="fn">formula</span>(model_backward_all)
+
+<span class="fn">AIC</span>(model_full, model_forward_all, model_backward_all)</code></pre></div>
+        <div class="output">Forward : mpg ~ wt + cyl + hp
+Backward: mpg ~ wt + qsec + am
+
+                     df      AIC
+model_full           12  163.710
+model_forward_all     5  155.477
+model_backward_all    5  154.119</div>
+        <div class="callout"><strong>Forward dan backward tidak harus berhenti pada subset yang sama.</strong><p>Keduanya menempuh jalur pencarian lokal yang berbeda. Forward belum pernah melihat model penuh; backward memulai pencarian dari sana.</p></div>
+        <div class="question"><h3>Diskusi wrapper</h3><ol><li>Berapa peubah yang dipertahankan forward dan backward?</li><li>Mengapa hasil kedua prosedur dapat berbeda?</li><li>Apakah hasilnya akan tetap sama jika seleksi hanya memakai sebagian observasi?</li></ol></div>
+      </section>
+
+      <section class="section" id="s8">
+        <p class="kicker">Bagian 8 · Prosedur prediksi yang benar</p><h2>Split data, ulangi seleksi, lalu evaluasi</h2>
+        <p class="lead">Sekarang data dibagi menjadi training dan testing. Proses seleksi kemudian diulang hanya menggunakan data training sebelum model dinilai pada data testing.</p>
+        <div class="code"><div class="code-head"><span>R · Membagi training dan testing</span><button class="copy">Salin</button></div><pre><code><span class="fn">set.seed</span>(123)
+n &lt;- <span class="fn">nrow</span>(mtcars)
+
+id_train &lt;- <span class="fn">sample</span>(
+  <span class="fn">seq_len</span>(n),
+  size = <span class="fn">floor</span>(0.7 * n)
+)
+
+train &lt;- mtcars[id_train, ]
+test  &lt;- mtcars[-id_train, ]
+
+<span class="fn">dim</span>(train)
+<span class="fn">dim</span>(test)</code></pre></div>
+        <div class="output">[1] 22 11
+[1] 10 11</div>
+        <div class="flow"><div>Bagi data</div><div>Ulangi seleksi pada train</div><div>Latih model pada train</div><div>Nilai pada test</div></div>
+
+        <h3>Ulangi filter method pada training</h3>
+        <div class="code"><div class="code-head"><span>R · Filter hanya pada training</span><button class="copy">Salin</button></div><pre><code>X_train &lt;- train[, <span class="fn">setdiff</span>(<span class="fn">names</span>(train), "mpg")]
+y_train &lt;- train$mpg
+
+cor_train &lt;- <span class="fn">sapply</span>(X_train, <span class="kw">function</span>(x) {
+  <span class="fn">cor</span>(x, y_train, method = "pearson")
+})
+
+selected_filter_train &lt;- <span class="fn">names</span>(
+  cor_train[<span class="fn">abs</span>(cor_train) &gt;= 0.5]
+)
+
+formula_filter_train &lt;- <span class="fn">reformulate</span>(
+  selected_filter_train,
+  response = "mpg"
+)
+
+model_filter &lt;- <span class="fn">lm</span>(formula_filter_train, data = train)
+selected_filter_train</code></pre></div>
+        <div class="output">[1] "cyl" "disp" "hp" "drat" "wt" "vs" "am" "carb"</div>
+
+        <h3>Ulangi wrapper method pada training</h3>
+        <div class="code"><div class="code-head"><span>R · Wrapper hanya pada training</span><button class="copy">Salin</button></div><pre><code>null_train &lt;- <span class="fn">lm</span>(mpg ~ 1, data = train)
+full_train &lt;- <span class="fn">lm</span>(mpg ~ ., data = train)
+
+model_forward &lt;- <span class="fn">step</span>(
+  null_train,
+  scope = <span class="fn">list</span>(
+    lower = <span class="fn">formula</span>(null_train),
+    upper = <span class="fn">formula</span>(full_train)
+  ),
+  direction = "forward",
+  trace = 0
+)
+
+model_backward &lt;- <span class="fn">step</span>(
+  full_train,
+  direction = "backward",
+  trace = 0
+)
+
+<span class="fn">formula</span>(model_forward)
+<span class="fn">formula</span>(model_backward)</code></pre></div>
+        <div class="output">Forward : mpg ~ cyl + wt
+Backward: mpg ~ wt + qsec + am</div>
+
+        <div class="table-wrap"><table><thead><tr><th>Metode</th><th>Seluruh data</th><th>Data training</th></tr></thead><tbody>
+          <tr><td>Filter Pearson |r| ≥ 0.5</td><td>cyl, disp, hp, drat, wt, vs, am, carb</td><td>cyl, disp, hp, drat, wt, vs, am, carb</td></tr>
+          <tr><td>Forward selection</td><td>wt, cyl, hp</td><td>cyl, wt</td></tr>
+          <tr><td>Backward elimination</td><td>wt, qsec, am</td><td>wt, qsec, am</td></tr>
+        </tbody></table></div>
+        <div class="callout warning"><strong>Hasil seleksi dapat berubah setelah split.</strong><p>Pada contoh ini, forward selection kehilangan <code>hp</code> ketika hanya menggunakan training. Nilai AIC dari model seluruh data dan model training tidak dibandingkan secara langsung karena jumlah observasinya berbeda.</p></div>
+        <div class="question"><h3>Pertanyaan setelah perbandingan</h3><ol><li>Mengapa data testing tidak boleh ikut menentukan peubah yang dipilih?</li></ol></div>
+
+        <h3>Evaluasi tiga model pada testing</h3>
+        <p>AIC digunakan selama pencarian model pada training. MAE dan RMSE menjawab pertanyaan berbeda: seberapa jauh prediksi meleset ketika model menghadapi observasi yang tidak dipakai saat seleksi.</p>
+        <div class="grid">
+          <div class="metric-card"><small>MAE</small><strong>rata-rata |error|</strong><p>Mudah dibaca dalam satuan <code>mpg</code>; semua kesalahan diberi bobot linear.</p></div>
+          <div class="metric-card"><small>RMSE</small><strong>akar rata-rata error²</strong><p>Lebih sensitif terhadap kesalahan besar karena error dikuadratkan.</p></div>
+        </div>
+        <div class="code"><div class="code-head"><span>R · Fungsi evaluasi dan tabel hasil</span><button class="copy">Salin</button></div><pre><code>evaluasi &lt;- <span class="kw">function</span>(model, data_test) {
+  prediksi &lt;- <span class="fn">predict</span>(model, newdata = data_test)
+  aktual &lt;- data_test$mpg
+
+  <span class="fn">c</span>(
+    MAE  = <span class="fn">mean</span>(<span class="fn">abs</span>(aktual - prediksi)),
+    RMSE = <span class="fn">sqrt</span>(<span class="fn">mean</span>((aktual - prediksi)^2))
+  )
+}
+
+eval_full    &lt;- <span class="fn">evaluasi</span>(full_train, test)
+eval_filter  &lt;- <span class="fn">evaluasi</span>(model_filter, test)
+eval_wrapper &lt;- <span class="fn">evaluasi</span>(model_forward, test)
+
+jumlah_peubah &lt;- <span class="kw">function</span>(model) {
+  <span class="fn">length</span>(<span class="fn">attr</span>(<span class="fn">terms</span>(model), "term.labels"))
+}
+
+hasil_evaluasi &lt;- <span class="fn">data.frame</span>(
+  Metode = <span class="fn">c</span>("Full Model", "Filter", "Wrapper"),
+  Jumlah_Peubah = <span class="fn">c</span>(
+    <span class="fn">jumlah_peubah</span>(full_train),
+    <span class="fn">jumlah_peubah</span>(model_filter),
+    <span class="fn">jumlah_peubah</span>(model_forward)
+  ),
+  AIC = <span class="fn">c</span>(
+    <span class="fn">AIC</span>(full_train),
+    <span class="fn">AIC</span>(model_filter),
+    <span class="fn">AIC</span>(model_forward)
+  ),
+  MAE  = <span class="fn">c</span>(eval_full["MAE"], eval_filter["MAE"], eval_wrapper["MAE"]),
+  RMSE = <span class="fn">c</span>(eval_full["RMSE"], eval_filter["RMSE"], eval_wrapper["RMSE"])
+)
+
+kolom_angka &lt;- <span class="fn">c</span>("AIC", "MAE", "RMSE")
+hasil_evaluasi[kolom_angka] &lt;-
+  <span class="fn">round</span>(hasil_evaluasi[kolom_angka], 3)
+
+hasil_evaluasi</code></pre></div>
+        <div class="table-wrap"><table><thead><tr><th>Metode</th><th>Jumlah peubah</th><th>AIC train</th><th>MAE test</th><th>RMSE test</th></tr></thead><tbody><tr><td>Full Model</td><td>10</td><td>121.841</td><td>2.014</td><td>2.281</td></tr><tr><td>Filter</td><td>8</td><td>119.825</td><td>1.814</td><td>2.127</td></tr><tr><td>Wrapper (Forward)</td><td>2</td><td>110.855</td><td>1.979</td><td>2.431</td></tr></tbody></table></div>
+        <div class="viz"><div class="viz-head"><div class="viz-title">Kesalahan prediksi pada data test</div><div class="controls"><button class="toggle metric-btn" data-metric="mae">MAE</button><button class="toggle active metric-btn" data-metric="rmse">RMSE</button></div></div><div class="bars" id="metricBars"></div><div class="caption">Batang lebih pendek berarti kesalahan lebih kecil. Pada split ini, model paling ringkas bukan model dengan RMSE test paling rendah.</div></div>
+        <div class="callout warning"><strong>Jangan mengubah model setelah melihat tabel test.</strong><p>Jika tabel ini dipakai untuk memilih threshold berulang kali, data test perlahan berubah fungsi menjadi data validasi. Untuk pemilihan yang lebih kuat, gunakan cross-validation di dalam data train.</p></div>
+        <div class="question"><h3>Interpretasi hasil</h3><ol><li>Metode mana yang menggunakan peubah paling sedikit?</li><li>Metode mana yang memiliki MAE dan RMSE test terkecil?</li><li>Mengapa AIC train terbaik tidak menjamin RMSE test terbaik?</li><li>Model mana yang Anda pilih jika interpretasi dan prediksi sama-sama penting?</li></ol><textarea class="note-area" placeholder="Catatan diskusi kelompok…"></textarea></div>
+      </section>
+
+      <section class="section" id="s9">
+        <p class="kicker">Bagian 9 · Kesalahan yang perlu dihindari</p><h2>Data leakage: ketika data test diam-diam ikut mengajar</h2>
+        <div class="callout"><strong>Latihan pada seluruh data di Bagian 2–7 bukan kesalahan dengan sendirinya.</strong><p>Tahap tersebut dipakai untuk memahami cara kerja metode. Kebocoran baru terjadi jika subset dari seluruh data itu dibawa ke model prediksi, kemudian sebagian data yang sudah ikut memilih subset diklaim sebagai testing yang benar-benar baru.</p></div>
+        <div class="grid">
+          <div class="mini" style="border-color:#b9dccb;background:#f1fbf6"><h3 style="color:var(--green)">✓ Prosedur benar</h3><ol><li>Bagi train dan test.</li><li>Hitung skor seleksi pada train.</li><li>Pilih peubah dan latih model pada train.</li><li>Evaluasi sekali pada test.</li></ol></div>
+          <div class="mini" style="border-color:#edc2be;background:#fff5f4"><h3 style="color:var(--red)">× Prosedur bocor</h3><ol><li>Hitung korelasi pada seluruh data.</li><li>Pilih peubah.</li><li>Baru membagi train dan test.</li><li>Melaporkan hasil test sebagai performa baru.</li></ol></div>
+        </div>
+        <div class="callout danger"><strong>Mengapa hasilnya terlalu optimistis?</strong><p>Karena informasi dari observasi test sudah memengaruhi subset yang dipilih. Model seolah-olah diuji pada data baru, padahal keputusan sebelumnya sudah “mengintip” data tersebut.</p></div>
+        <details><summary>Bagaimana jika memakai k-fold cross-validation?</summary><div>Semua preprocessing dan seleksi peubah harus diulang di dalam setiap training fold. Fold validasi hanya menilai pipeline yang dibangun dari training fold; jangan menghitung ranking sekali menggunakan seluruh data sebelum cross-validation.</div></details>
+        <div class="question"><h3>Diskusi data leakage</h3><ol><li>Mengapa seleksi peubah harus dilakukan di dalam data training?</li><li>Bagaimana leakage membuat estimasi performa menjadi bias?</li><li>Pada k-fold cross-validation, di bagian mana seleksi peubah harus dilakukan?</li></ol></div>
+      </section>
+
+      <section class="section" id="s10">
+        <p class="kicker">Bagian 10 · Penugasan</p><h2>Luaran Pertemuan 11</h2>
+        <p>Kerjakan empat tugas berikut menggunakan <code>mtcars</code>. Simpan <strong>script R</strong> dan <strong>laporan ringkas 1–2 halaman</strong>.</p>
+
+        <h3>Tugas 1 · Perbandingan Filter Method</h3>
+        <p>Gunakan dataset <code>mtcars</code>.</p>
+        <ol>
+          <li>Hitung korelasi Pearson seluruh prediktor terhadap <code>mpg</code>.</li>
+          <li>Hitung korelasi Spearman seluruh prediktor terhadap <code>mpg</code>.</li>
+          <li>Buat ranking peubah berdasarkan nilai absolut korelasi.</li>
+          <li>Bandingkan hasil kedua metode.</li>
+          <li>Jelaskan kemungkinan penyebab perbedaan ranking.</li>
+        </ol>
+
+        <h3>Tugas 2 · Perbandingan Wrapper Method</h3>
+        <p>Implementasikan:</p>
+        <ol>
+          <li>Forward Selection.</li>
+          <li>Backward Elimination.</li>
+          <li>Bandingkan jumlah peubah terpilih.</li>
+          <li>Bandingkan nilai AIC masing-masing model.</li>
+          <li>Jelaskan mengapa hasil seleksi dapat berbeda.</li>
+        </ol>
+
+        <h3>Tugas 3 · Perbandingan Performa Prediksi</h3>
+        <p>Gunakan pembagian training dan testing yang sama. Bandingkan:</p>
+        <ol>
+          <li>Model dengan seluruh prediktor.</li>
+          <li>Model hasil Filter Method.</li>
+          <li>Model hasil Wrapper Method.</li>
+        </ol>
+        <p>Buat tabel berikut.</p>
+        <div class="table-wrap"><table><thead><tr><th>Metode</th><th>Jumlah Peubah</th><th>AIC</th><th>MAE</th><th>RMSE</th></tr></thead><tbody>
+          <tr><td>Full Model</td><td></td><td></td><td></td><td></td></tr>
+          <tr><td>Filter</td><td></td><td></td><td></td><td></td></tr>
+          <tr><td>Wrapper</td><td></td><td></td><td></td><td></td></tr>
+        </tbody></table></div>
+
+        <div class="question"><h3>Tugas 4 · Analisis dan Kesimpulan</h3><p>Jawab pertanyaan berikut.</p><ol><li>Metode mana yang menghasilkan jumlah peubah paling sedikit?</li><li>Metode mana yang menghasilkan performa prediksi terbaik?</li><li>Apakah metode dengan jumlah peubah paling sedikit selalu menjadi metode terbaik?</li><li>Apa kelebihan dan keterbatasan Filter dan Wrapper Method?</li><li>Metode apa yang akan Anda rekomendasikan untuk dataset dengan jumlah prediktor sangat besar?</li></ol></div>
+      </section>
+
+      <section class="section" id="s11">
+        <p class="kicker">Bagian 11 · Ringkasan</p><h2>Empat hal yang perlu dibawa pulang</h2>
+        <div class="grid">
+          <div class="mini"><div class="num">1</div><h3>Tujuan dulu</h3><p>Peubah penting untuk inferensi belum tentu menjadi pilihan terbaik untuk prediksi, dan sebaliknya.</p></div>
+          <div class="mini"><div class="num">2</div><h3>Filter itu cepat</h3><p>Efisien untuk penyaringan awal, tetapi skor individual dapat mengabaikan redundansi dan interaksi.</p></div>
+          <div class="mini"><div class="num">3</div><h3>Wrapper melihat model</h3><p>Subset dievaluasi dalam konteks algoritma, tetapi biayanya lebih mahal dan hasilnya bergantung jalur pencarian.</p></div>
+          <div class="mini"><div class="num">4</div><h3>Train untuk memilih</h3><p>Test hanya untuk evaluasi akhir. Seleksi di luar train adalah data leakage.</p></div>
+        </div>
+        <div class="callout"><strong>Pesan utama</strong><p>Seleksi peubah yang baik bukan sekadar mengurangi jumlah prediktor, melainkan menemukan subset yang relevan, stabil, dan mendukung tujuan pemodelan.</p></div>
+      </section>
+      <div class="footer">Praktikum 11 · STA2581 Sains Data · Seleksi Peubah</div>
+    </main>
+  </div>
+  <button class="backtop" id="backtop" aria-label="Kembali ke atas">↑</button>
+
+  <script>
+    const cars=[
+      ["Mazda RX4",21,6,160,110,3.9,2.62,16.46,0,1,4,4],["Mazda RX4 Wag",21,6,160,110,3.9,2.875,17.02,0,1,4,4],["Datsun 710",22.8,4,108,93,3.85,2.32,18.61,1,1,4,1],["Hornet 4 Drive",21.4,6,258,110,3.08,3.215,19.44,1,0,3,1],["Hornet Sportabout",18.7,8,360,175,3.15,3.44,17.02,0,0,3,2],["Valiant",18.1,6,225,105,2.76,3.46,20.22,1,0,3,1],["Duster 360",14.3,8,360,245,3.21,3.57,15.84,0,0,3,4],["Merc 240D",24.4,4,146.7,62,3.69,3.19,20,1,0,4,2],["Merc 230",22.8,4,140.8,95,3.92,3.15,22.9,1,0,4,2],["Merc 280",19.2,6,167.6,123,3.92,3.44,18.3,1,0,4,4],["Merc 280C",17.8,6,167.6,123,3.92,3.44,18.9,1,0,4,4],["Merc 450SE",16.4,8,275.8,180,3.07,4.07,17.4,0,0,3,3],["Merc 450SL",17.3,8,275.8,180,3.07,3.73,17.6,0,0,3,3],["Merc 450SLC",15.2,8,275.8,180,3.07,3.78,18,0,0,3,3],["Cadillac Fleetwood",10.4,8,472,205,2.93,5.25,17.98,0,0,3,4],["Lincoln Continental",10.4,8,460,215,3,5.424,17.82,0,0,3,4],["Chrysler Imperial",14.7,8,440,230,3.23,5.345,17.42,0,0,3,4],["Fiat 128",32.4,4,78.7,66,4.08,2.2,19.47,1,1,4,1],["Honda Civic",30.4,4,75.7,52,4.93,1.615,18.52,1,1,4,2],["Toyota Corolla",33.9,4,71.1,65,4.22,1.835,19.9,1,1,4,1],["Toyota Corona",21.5,4,120.1,97,3.7,2.465,20.01,1,0,3,1],["Dodge Challenger",15.5,8,318,150,2.76,3.52,16.87,0,0,3,2],["AMC Javelin",15.2,8,304,150,3.15,3.435,17.3,0,0,3,2],["Camaro Z28",13.3,8,350,245,3.73,3.84,15.41,0,0,3,4],["Pontiac Firebird",19.2,8,400,175,3.08,3.845,17.05,0,0,3,2],["Fiat X1-9",27.3,4,79,66,4.08,1.935,18.9,1,1,4,1],["Porsche 914-2",26,4,120.3,91,4.43,2.14,16.7,0,1,5,2],["Lotus Europa",30.4,4,95.1,113,3.77,1.513,16.9,1,1,5,2],["Ford Pantera L",15.8,8,351,264,4.22,3.17,14.5,0,1,5,4],["Ferrari Dino",19.7,6,145,175,3.62,2.77,15.5,0,1,5,6],["Maserati Bora",15,8,301,335,3.54,3.57,14.6,0,1,5,8],["Volvo 142E",21.4,4,121,109,4.11,2.78,18.6,1,1,4,2]
+    ].map((d,i)=>({id:i+1,name:d[0],mpg:d[1],cyl:d[2],disp:d[3],hp:d[4],drat:d[5],wt:d[6],qsec:d[7],vs:d[8],am:d[9],gear:d[10],carb:d[11]}));
+    const trainIds=new Set([31,15,19,14,3,10,18,22,11,5,20,29,23,30,9,28,8,27,7,32,26,17]);
+    let splitMode=false;
+    function esc(s){return String(s).replace(/[&<>"']/g,m=>({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#039;"}[m]))}
+    function scatter(){
+      const v=document.getElementById('scatterVar').value, data=cars;
+      const W=760,H=330,p={l:58,r:20,t:20,b:48}, xs=data.map(d=>d[v]), ys=data.map(d=>d.mpg);
+      const xmin=Math.min(...xs),xmax=Math.max(...xs),ymin=Math.min(...ys),ymax=Math.max(...ys), dx=(xmax-xmin)||1,dy=(ymax-ymin)||1;
+      const X=x=>p.l+(x-xmin)/dx*(W-p.l-p.r), Y=y=>H-p.b-(y-ymin)/dy*(H-p.t-p.b);
+      let s=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Scatterplot mpg terhadap ${v}">`;
+      for(let i=0;i<=5;i++){const x=p.l+i*(W-p.l-p.r)/5, val=xmin+i*dx/5;s+=`<line x1="${x}" y1="${p.t}" x2="${x}" y2="${H-p.b}" stroke="#e3ece7"/><text x="${x}" y="${H-21}" text-anchor="middle" fill="#65776e" font-size="12">${val.toFixed(v==='wt'?1:0)}</text>`}
+      for(let i=0;i<=5;i++){const y=H-p.b-i*(H-p.t-p.b)/5,val=ymin+i*dy/5;s+=`<line x1="${p.l}" y1="${y}" x2="${W-p.r}" y2="${y}" stroke="#e3ece7"/><text x="${p.l-10}" y="${y+4}" text-anchor="end" fill="#65776e" font-size="12">${val.toFixed(1)}</text>`}
+      data.forEach(d=>{const train=trainIds.has(d.id), group=splitMode?(train?'train':'test'):'seluruh data', color=splitMode?(train?'#168362':'#df7138'):'#168362';s+=`<circle cx="${X(d[v])}" cy="${Y(d.mpg)}" r="6" fill="${color}" fill-opacity=".82" stroke="#fff" stroke-width="2"><title>${esc(d.name)} · ${v}=${d[v]} · mpg=${d.mpg} · ${group}</title></circle>`});
+      s+=`<text x="${(p.l+W-p.r)/2}" y="${H-3}" text-anchor="middle" fill="#42564c" font-size="13" font-weight="700">${v}</text><text x="15" y="${H/2}" transform="rotate(-90 15 ${H/2})" text-anchor="middle" fill="#42564c" font-size="13" font-weight="700">mpg</text></svg>`;
+      document.getElementById('scatterChart').innerHTML=s;
+    }
+    document.getElementById('scatterVar').addEventListener('change',scatter);
+    document.getElementById('showAll').addEventListener('click',()=>{splitMode=false;document.getElementById('showAll').classList.add('active');document.getElementById('showSplit').classList.remove('active');scatter()});
+    document.getElementById('showSplit').addEventListener('click',()=>{splitMode=true;document.getElementById('showSplit').classList.add('active');document.getElementById('showAll').classList.remove('active');scatter()});
+    const corr={
+      all:{
+        pearson:{wt:-.8677,cyl:-.8522,disp:-.8476,hp:-.7762,drat:.6812,vs:.6640,am:.5998,carb:-.5509,gear:.4803,qsec:.4187},
+        spearman:{cyl:-.9108,disp:-.9089,hp:-.8947,wt:-.8864,vs:.7066,carb:-.6575,drat:.6515,am:.5620,gear:.5428,qsec:.4669}
+      },
+      train:{
+        pearson:{cyl:-.8714,wt:-.8640,disp:-.8635,hp:-.7758,drat:.7242,vs:.7137,am:.6063,carb:-.6031,qsec:.4537,gear:.4285},
+        spearman:{disp:-.9302,wt:-.9213,cyl:-.9081,hp:-.8835,vs:.7386,carb:-.7249,drat:.7234,am:.6023,qsec:.5201,gear:.5080}
+      }
+    };
+    function bars(el,items,max,formatter){document.getElementById(el).innerHTML=items.map(([n,v])=>`<div class="bar-row"><div class="bar-name">${n}</div><div class="bar-track" title="${n}: ${formatter(v)}"><div class="bar-fill ${v<0?'neg':''}" style="width:${Math.abs(v)/max*100}%"></div></div><div class="bar-value">${formatter(v)}</div></div>`).join('')}
+    let currentCorrMethod='pearson';
+    function corrBars(method=currentCorrMethod){currentCorrMethod=method;const dataset=document.getElementById('corrData').value,items=Object.entries(corr[dataset][method]).sort((a,b)=>Math.abs(b[1])-Math.abs(a[1]));bars('corrBars',items,1,v=>(v>0?'+':'')+v.toFixed(3))}
+    document.getElementById('corrData').addEventListener('change',()=>corrBars());
+    document.querySelectorAll('.corr-btn').forEach(b=>b.addEventListener('click',()=>{document.querySelectorAll('.corr-btn').forEach(x=>x.classList.remove('active'));b.classList.add('active');corrBars(b.dataset.method)}));
+    const metrics={mae:{"Full":2.014,"Filter":1.814,"Wrapper":1.979},rmse:{"Full":2.281,"Filter":2.127,"Wrapper":2.431}};
+    function metricBars(m){const items=Object.entries(metrics[m]);bars('metricBars',items,2.7,v=>v.toFixed(3))}
+    document.querySelectorAll('.metric-btn').forEach(b=>b.addEventListener('click',()=>{document.querySelectorAll('.metric-btn').forEach(x=>x.classList.remove('active'));b.classList.add('active');metricBars(b.dataset.metric)}));
+    document.querySelectorAll('.copy').forEach(btn=>btn.addEventListener('click',async()=>{const text=btn.closest('.code').querySelector('code').innerText;try{await navigator.clipboard.writeText(text)}catch(e){const ta=document.createElement('textarea');ta.value=text;document.body.appendChild(ta);ta.select();document.execCommand('copy');ta.remove()}const old=btn.textContent;btn.textContent='Tersalin ✓';setTimeout(()=>btn.textContent=old,1500)}));
+    const links=[...document.querySelectorAll('#toc a')],sections=[...document.querySelectorAll('main .section')];
+    const obs=new IntersectionObserver(es=>{es.filter(e=>e.isIntersecting).sort((a,b)=>b.intersectionRatio-a.intersectionRatio).slice(0,1).forEach(e=>{links.forEach(a=>a.classList.toggle('active',a.getAttribute('href')==='#'+e.target.id))})},{rootMargin:'-15% 0px -70% 0px',threshold:[0,.2,.5]});sections.forEach(s=>obs.observe(s));
+    const topBtn=document.getElementById('backtop');window.addEventListener('scroll',()=>topBtn.classList.toggle('show',scrollY>700));topBtn.addEventListener('click',()=>scrollTo({top:0,behavior:'smooth'}));
+    scatter();corrBars('pearson');metricBars('rmse');
+  </script>
+</body>
+</html>

@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Praktikum 2 - Pengenalan SQL | STA2581 Sains Data</title>
+<style>
+:root{--bg:#f6f8fb;--paper:#fff;--ink:#1f2937;--muted:#5b6472;--line:#d9e0ea;--navy:#173b63;--blue:#245a92;--soft:#eef5fb;--green:#2f6f55;--amber:#8a5a00;--codebg:#f3f4f6}
+*{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;font-family:"Segoe UI",Arial,sans-serif;line-height:1.65;color:var(--ink);background:var(--bg)}
+.hero{background:linear-gradient(135deg,#173b63,#245a92);color:#fff;padding:42px 22px 34px}.hero .wrap{max-width:1100px;margin:auto}.hero h1{margin:0 0 6px;font-size:2rem}.hero p{margin:4px 0;color:#e8f0f8}.badge{display:inline-block;margin-top:14px;padding:5px 10px;border:1px solid rgba(255,255,255,.35);border-radius:999px;font-size:.9rem}
+.layout{max-width:1100px;margin:24px auto 60px;display:grid;grid-template-columns:260px minmax(0,1fr);gap:24px;padding:0 18px}nav{position:sticky;top:18px;align-self:start;background:var(--paper);border:1px solid var(--line);border-radius:12px;padding:16px;box-shadow:0 3px 14px rgba(17,24,39,.05)}nav h3{margin:0 0 10px;font-size:1rem;color:var(--navy)}nav a{display:block;color:var(--ink);text-decoration:none;padding:6px 4px;font-size:.93rem}nav a:hover{color:var(--blue)}
+main{background:var(--paper);border:1px solid var(--line);border-radius:12px;padding:28px;box-shadow:0 3px 14px rgba(17,24,39,.05)}h2{color:var(--navy);margin-top:34px;padding-bottom:7px;border-bottom:2px solid #dce8f4}h3{color:var(--blue);margin-top:24px}h4{margin-bottom:6px}p{margin:9px 0}ul,ol{padding-left:23px}
+table{width:100%;border-collapse:collapse;margin:14px 0 20px;font-size:.96rem}th,td{border:1px solid var(--line);padding:9px 10px;vertical-align:top}th{background:#edf3f9;color:var(--navy);text-align:left}code{font-family:Consolas,"Courier New",monospace;background:#eef1f4;padding:1px 5px;border-radius:4px;font-size:.93em}pre{background:var(--codebg);border:1px solid #d8dde5;border-left:4px solid var(--blue);border-radius:8px;padding:14px 16px;overflow:auto;line-height:1.5}pre code{background:transparent;padding:0}
+.callout{border-left:4px solid var(--blue);background:var(--soft);padding:12px 14px;margin:14px 0;border-radius:6px}.note{border-left-color:var(--green);background:#f1f8f4}.warn{border-left-color:var(--amber);background:#fff8e9}.task{background:#f8fbfe;border:1px solid #cfe0ef;border-radius:10px;padding:15px 16px;margin:16px 0}.task h4{color:var(--navy);margin-top:0}.flow{font-family:Consolas,"Courier New",monospace;background:#f8fafc;border:1px dashed #b9c6d6;padding:12px 14px;border-radius:8px;white-space:pre-wrap}.small{font-size:.92rem;color:var(--muted)}.pill{display:inline-block;background:#e8f1fa;color:var(--navy);border:1px solid #cbdced;padding:3px 8px;border-radius:999px;margin:2px 4px 2px 0;font-size:.88rem}details{border:1px solid var(--line);border-radius:8px;padding:10px 12px;margin:10px 0;background:#fbfcfe}summary{cursor:pointer;font-weight:600;color:var(--navy)}footer{margin-top:36px;padding-top:18px;border-top:1px solid var(--line);color:var(--muted);font-size:.9rem}@media(max-width:850px){.layout{grid-template-columns:1fr}nav{position:static}main{padding:20px}}
+</style>
+</head>
+<body>
+<header class="hero"><div class="wrap"><h1>Praktikum 2 – Pengenalan SQL</h1><p>STA2581 Sains Data</p><p>Database: <strong>Northwind_large.sqlite</strong> · Aplikasi: <strong>DB Browser for SQLite</strong></p><span class="badge">Materi Praktikum Mahasiswa</span></div></header>
+<div class="layout">
+<nav><h3>Daftar Isi</h3><a <a href="#persiapan">1. Persiapan</a><a href="#northwind">2. Mengenal Northwind</a><a href="#query">3. Query Dasar</a><a href="#agregasi">4. Agregasi</a><a href="#groupby">5. GROUP BY & HAVING</a><a href="#join">6. JOIN</a><a href="#minicase">7. Mini Case</a></nav>
+<main>
+
+<section id="persiapan"><h2>1. Persiapan Praktikum</h2><h3>1.1 SQL, SQLite, dan DB Browser</h3><table><tr><th>Istilah</th><th>Makna singkat</th></tr><tr><td>SQL</td><td>Bahasa yang digunakan untuk berinteraksi dengan database relasional.</td></tr><tr><td>SQLite</td><td>Salah satu RDBMS yang ringan dan tidak memerlukan server database.</td></tr><tr><td>DB Browser for SQLite</td><td>Aplikasi dengan tampilan grafis untuk membuka, melihat, dan menjalankan query pada database SQLite.</td></tr></table><h3>1.2 Membuka Database</h3><ol><li>Buka <strong>DB Browser for SQLite</strong>.</li><li>Klik <strong>Open Database</strong>.</li><li>Pilih file <code>Northwind_large.sqlite</code>.</li><li>Pastikan database berhasil terbuka.</li></ol><h3>1.3 Mengenali Tampilan DB Browser</h3><table><tr><th>Tab</th><th>Fungsi</th></tr><tr><td><strong>Database Structure</strong></td><td>Melihat daftar tabel beserta struktur kolomnya.</td></tr><tr><td><strong>Browse Data</strong></td><td>Melihat isi suatu tabel secara langsung.</td></tr><tr><td><strong>Execute SQL</strong></td><td>Menulis dan menjalankan query SQL.</td></tr></table></section>
+<section id="northwind"><h2>2. Mengenal Database Northwind</h2><p>Northwind merupakan database contoh yang menggambarkan aktivitas penjualan sebuah perusahaan fiktif. Pada praktikum ini, beberapa tabel utama yang akan digunakan adalah:</p><table><tr><th>Tabel</th><th>Contoh informasi</th></tr><tr><td><code>Customer</code></td><td>ID customer, nama perusahaan, nama kontak, alamat, kota, negara.</td></tr><tr><td><code>"Order"</code></td><td>ID order, customer yang melakukan order, karyawan, tanggal order.</td></tr><tr><td><code>OrderDetail</code></td><td>Produk dalam setiap order, harga, jumlah, dan diskon.</td></tr><tr><td><code>Product</code></td><td>Nama produk, kategori, harga, stok, dan informasi produk lainnya.</td></tr><tr><td><code>Category</code></td><td>Informasi kategori produk.</td></tr></table><div class="flow">Customer
+   ↓
+"Order"
+   ↓
+OrderDetail
+   ↓
+Product</div><p>Secara sederhana, satu customer dapat memiliki beberapa order. Satu order dapat terdiri atas beberapa produk yang tercatat pada <code>OrderDetail</code>.</p><div class="callout warn"><strong>Catatan:</strong> tabel <code>Order</code> ditulis sebagai <code>"Order"</code> dalam query karena <code>ORDER</code> merupakan kata khusus SQL, misalnya pada <code>ORDER BY</code>.</div></section>
+<section id="query"><h2>3. Query Dasar</h2><h3>3.1 SELECT dan FROM</h3><p><code>SELECT</code> menentukan kolom yang ingin ditampilkan, sedangkan <code>FROM</code> menentukan tabel sumber data.</p><pre><code>SELECT *
+FROM Product;</code></pre><p>Tanda <code>*</code> berarti menampilkan seluruh kolom. Jika hanya membutuhkan kolom tertentu:</p><pre><code>SELECT ProductName, UnitPrice
+FROM Product;</code></pre><div class="task"><h4>Latihan 1</h4><p>Tampilkan kolom <code>ProductName</code> dan <code>UnitsInStock</code> dari tabel <code>Product</code>.</p></div><h3>3.2 WHERE</h3><p><code>WHERE</code> digunakan untuk menyaring baris berdasarkan kondisi tertentu.</p><pre><code>SELECT ProductName, UnitPrice
+FROM Product
+WHERE UnitPrice &gt; 50;</code></pre><p>Operator perbandingan yang sering digunakan:</p><p><span class="pill">= sama dengan</span><span class="pill">&gt; lebih besar</span><span class="pill">&lt; lebih kecil</span><span class="pill">&gt;= lebih besar/sama</span><span class="pill">&lt;= lebih kecil/sama</span></p><h3>3.3 BETWEEN dan IN</h3><p><code>BETWEEN</code> digunakan untuk menyaring nilai dalam suatu rentang.</p><pre><code>SELECT ProductName, UnitPrice
+FROM Product
+WHERE UnitPrice BETWEEN 20 AND 50;</code></pre><p><code>IN</code> digunakan ketika suatu nilai diperbolehkan termasuk dalam beberapa kemungkinan.</p><pre><code>SELECT ProductName, CategoryId
+FROM Product
+WHERE CategoryId IN (1, 2, 3);</code></pre><h3>3.4 ORDER BY</h3><p><code>ORDER BY</code> mengurutkan hasil query.</p><pre><code>SELECT ProductName, UnitPrice
+FROM Product
+ORDER BY UnitPrice ASC;</code></pre><p><code>ASC</code> berarti urut menaik, sedangkan <code>DESC</code> berarti urut menurun.</p><pre><code>SELECT ProductName, UnitPrice
+FROM Product
+ORDER BY UnitPrice DESC;</code></pre><h3>3.5 LIMIT</h3><p><code>LIMIT</code> membatasi banyaknya baris yang ditampilkan.</p><pre><code>SELECT ProductName, UnitPrice
+FROM Product
+ORDER BY UnitPrice DESC
+LIMIT 5;</code></pre><p>Query di atas menjawab pertanyaan: <strong>“Apa lima produk dengan harga tertinggi?”</strong></p><div class="task"><h4>Latihan 2 – Query Dasar</h4><ol><li>Tampilkan seluruh kolom dari tabel <code>Product</code>.</li><li>Tampilkan produk dengan harga lebih dari 50.</li><li>Tampilkan produk dengan harga antara 20 dan 50.</li><li>Tampilkan lima produk dengan harga tertinggi.</li></ol></div></section>
+<section id="agregasi"><h2>4. Agregasi dan Ringkasan Data</h2><p>Fungsi agregasi digunakan untuk meringkas banyak baris data menjadi satu atau beberapa nilai ringkasan.</p><table><tr><th>Fungsi</th><th>Kegunaan</th></tr><tr><td><code>COUNT()</code></td><td>Menghitung jumlah baris.</td></tr><tr><td><code>SUM()</code></td><td>Menjumlahkan nilai.</td></tr><tr><td><code>AVG()</code></td><td>Menghitung rata-rata.</td></tr><tr><td><code>MIN()</code></td><td>Mencari nilai minimum.</td></tr><tr><td><code>MAX()</code></td><td>Mencari nilai maksimum.</td></tr></table><h3>4.1 COUNT()</h3><pre><code>SELECT COUNT(*) AS JumlahProduk
+FROM Product;</code></pre><h3>4.2 AVG()</h3><pre><code>SELECT AVG(UnitPrice) AS RataHarga
+FROM Product;</code></pre><h3>4.3 MIN() dan MAX()</h3><pre><code>SELECT
+    MIN(UnitPrice) AS HargaMinimum,
+    MAX(UnitPrice) AS HargaMaksimum
+FROM Product;</code></pre><h3>4.4 SUM()</h3><p>Total nilai stok dapat dihitung dari harga produk dikalikan jumlah unit yang tersedia.</p><pre><code>SELECT
+    SUM(UnitPrice * UnitsInStock) AS TotalStok
+FROM Product;</code></pre><div class="callout"><strong>Perhatikan:</strong> agregasi menghasilkan <em>ringkasan</em>. Jika kita menggunakan <code>AVG(UnitPrice)</code> tanpa <code>GROUP BY</code>, hasilnya adalah satu rata-rata untuk seluruh produk.</div><div class="task"><h4>Latihan 3 – Agregasi</h4><ol><li>Hitung jumlah produk.</li><li>Hitung rata-rata harga produk.</li><li>Tentukan harga minimum dan maksimum.</li><li>Hitung total nilai stok.</li></ol></div></section>
+<section id="groupby"><h2>5. GROUP BY dan HAVING</h2><h3>5.1 GROUP BY</h3><p><code>GROUP BY</code> digunakan untuk membuat ringkasan berdasarkan kelompok tertentu.</p><p><strong>Contoh: jumlah produk setiap kategori</strong></p><pre><code>SELECT
+    CategoryId,
+    COUNT(*) AS JumlahProduk
+FROM Product
+GROUP BY CategoryId;</code></pre><p><strong>Contoh: rata-rata harga setiap kategori</strong></p><pre><code>SELECT
+    CategoryId,
+    AVG(UnitPrice) AS RataRataHarga
+FROM Product
+GROUP BY CategoryId;</code></pre><div class="flow">Tanpa GROUP BY:
+seluruh produk → satu nilai ringkasan
+
+Dengan GROUP BY CategoryId:
+Kategori 1 → ringkasan
+Kategori 2 → ringkasan
+Kategori 3 → ringkasan
+...</div><h3>5.2 HAVING</h3><p><code>HAVING</code> menyaring hasil agregasi atau hasil kelompok.</p><pre><code>SELECT
+    CategoryId,
+    AVG(UnitPrice) AS RataRataHarga
+FROM Product
+GROUP BY CategoryId
+HAVING AVG(UnitPrice) &gt; 50;</code></pre><table><tr><th>Klausa</th><th>Bekerja pada</th><th>Waktu penyaringan</th></tr><tr><td><code>WHERE</code></td><td>Baris</td><td>Sebelum agregasi</td></tr><tr><td><code>HAVING</code></td><td>Kelompok</td><td>Setelah agregasi</td></tr></table><div class="flow">WHERE → GROUP BY → Agregasi → HAVING</div><div class="task"><h4>Latihan 4 – GROUP BY dan HAVING</h4><ol><li>Hitung jumlah produk setiap kategori.</li><li>Hitung rata-rata harga setiap kategori.</li><li>Tampilkan hanya kategori dengan rata-rata harga lebih dari 50.</li></ol></div></section>
+<section id="join"><h2>6. Menggabungkan Tabel dengan JOIN</h2><h3>6.1 Primary Key dan Foreign Key</h3><p>Dalam database relasional, tabel dapat saling berhubungan melalui <em>key</em>.</p><ul><li><strong>Primary Key</strong>: pengenal unik suatu baris pada tabel.</li><li><strong>Foreign Key</strong>: kolom yang merujuk pada key di tabel lain.</li></ul><div class="flow">Customer.Id  ← primary key
+      ↑
+      │
+"Order".CustomerId ← foreign key</div><h3>6.2 INNER JOIN</h3><p><code>INNER JOIN</code> hanya menampilkan data yang mempunyai pasangan pada kedua tabel.</p><pre><code>SELECT
+    o.CustomerId,
+    c.CompanyName
+FROM "Order" o
+INNER JOIN Customer c
+    ON o.CustomerId = c.Id;</code></pre><p>Keterangan:</p><ul><li><code>o</code> adalah alias untuk tabel <code>"Order"</code>.</li><li><code>c</code> adalah alias untuk tabel <code>Customer</code>.</li><li><code>ON</code> menentukan kolom yang digunakan untuk memasangkan kedua tabel.</li></ul><div class="callout note">Satu customer dapat muncul lebih dari sekali karena satu customer dapat memiliki banyak order.</div><h3>6.3 JOIN + GROUP BY</h3><p>Jika ingin menghitung jumlah order setiap customer:</p><pre><code>SELECT
+    c.Id AS CustomerId,
+    c.CompanyName AS CustomerName,
+    COUNT(o.Id) AS JumlahOrder
+FROM Customer c
+INNER JOIN "Order" o
+    ON c.Id = o.CustomerId
+GROUP BY
+    c.Id,
+    c.CompanyName;</code></pre><div class="flow">JOIN → GROUP BY → COUNT</div><h3>6.4 LEFT JOIN</h3><p><code>LEFT JOIN</code> mempertahankan semua data dari tabel kiri, termasuk yang tidak memiliki pasangan di tabel kanan.</p><p>Contoh: mencari customer yang belum pernah melakukan order.</p><pre><code>SELECT
+    c.Id,
+    c.CompanyName
+FROM Customer c
+LEFT JOIN "Order" o
+    ON c.Id = o.CustomerId
+WHERE o.Id IS NULL;</code></pre><div class="callout warn">Jika query tersebut menghasilkan <strong>0 baris</strong>, bukan berarti query salah. Hal itu dapat berarti bahwa semua customer pada database memiliki minimal satu order.</div><table><tr><th>JOIN</th><th>Hasil</th></tr><tr><td><code>INNER JOIN</code></td><td>Hanya baris yang memiliki pasangan.</td></tr><tr><td><code>LEFT JOIN</code></td><td>Semua baris tabel kiri + pasangan dari tabel kanan jika tersedia.</td></tr></table><div class="task"><h4>Latihan 5 – JOIN</h4><ol><li>Tampilkan ID customer dan nama perusahaan untuk setiap order menggunakan <code>INNER JOIN</code>.</li><li>Hitung jumlah order setiap customer.</li><li>Cari customer yang belum pernah melakukan order menggunakan <code>LEFT JOIN</code>.</li></ol></div></section>
+<section id="minicase"><h2>7. Mini Case – Analisis Penjualan Northwind</h2><p>Gunakan konsep yang telah dipelajari untuk menjawab tiga pertanyaan analitik berikut.</p><div class="task"><h4>Mini Case 1 – Customer dengan Order Terbanyak</h4><p><strong>Pertanyaan:</strong> Siapa customer dengan jumlah order terbanyak?</p><p><strong>Konsep yang digunakan:</strong></p><div class="flow">JOIN → GROUP BY → COUNT → ORDER BY DESC → LIMIT 1</div></div><div class="task">
+<h4>Mini Case 2 – Rata-rata Biaya Pengiriman Setiap Customer</h4>
+<p><strong>Pertanyaan:</strong> Berapa rata-rata biaya pengiriman (<code>Freight</code>) untuk setiap customer?</p>
+<p><strong>Konsep yang digunakan:</strong></p>
+<div class="flow">JOIN → GROUP BY → AVG</div>
+
+<p><strong>Pertanyaan lanjutan:</strong> customer mana yang mempunyai rata-rata biaya pengiriman paling tinggi?</p>
+</div>
+
+<div class="task"><h4>Mini Case 3 – Kategori dengan Rata-rata Harga Tertinggi</h4><p><strong>Pertanyaan:</strong> Kategori produk mana yang mempunyai rata-rata harga tertinggi?</p><p><strong>Konsep yang digunakan:</strong></p><div class="flow">GROUP BY → AVG → ORDER BY DESC → LIMIT 1</div></div></section>
+</main></div>
+</body></html>
